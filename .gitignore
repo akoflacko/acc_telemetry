@@ -6,4 +6,3 @@ app/.flutter-plugins-dependencies
 app/.idea/
 *.iml
 .DS_Store
-bridge/tests/data/real/*.bin
