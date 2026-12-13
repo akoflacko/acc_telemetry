@@ -1,10 +1,10 @@
 //! Byte buffer -> page struct conversion. The only place where page structs are
 //! materialised from raw bytes.
 
+use super::ShmError;
 use super::layout::{
     GRAPHICS_SIZE, PHYSICS_SIZE, SPageFileGraphic, SPageFilePhysics, SPageFileStatic, STATIC_SIZE,
 };
-use super::ShmError;
 
 /// A page type that can be decoded from its shared memory bytes.
 ///

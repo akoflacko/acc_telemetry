@@ -30,7 +30,9 @@ pub struct TickOutput {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Link {
     /// Not connected; the next connection attempt is due at the given instant.
-    Down { retry_at: Instant },
+    Down {
+        retry_at: Instant,
+    },
     /// Connected, last graphics status was not LIVE.
     NotLive,
     Live,

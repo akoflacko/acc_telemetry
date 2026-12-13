@@ -1,0 +1,111 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+env:
+  FLUTTER_VERSION: 3.38.10
+  PROTOC_VERSION: "33.2"
+  CARGO_TERM_COLOR: always
+
+jobs:
+  bridge:
+    name: Bridge (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo clippy --all-targets --locked -- -D warnings
+      - run: cargo test --locked
+      - name: Release build (single exe, static CRT)
+        if: runner.os == 'Windows'
+        run: cargo build --release --locked
+      - name: Check the exe imports only system DLLs
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          dumpbin=$(find "/c/Program Files/Microsoft Visual Studio" -name dumpbin.exe -path '*Hostx64/x64*' | head -1)
+          "$dumpbin" //DEPENDENTS target/release/acc-bridge.exe | tee deps.txt
+          ! grep -iE 'vcruntime|msvcp|api-ms-win-crt' deps.txt
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Windows'
+        with:
+          name: acc-bridge-windows
+          path: target/release/acc-bridge.exe
+
+  generated:
+    name: Generated code is up to date
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+      - name: Install protoc
+        run: |
+          curl -sSLo protoc.zip "https://github.com/protocolbuffers/protobuf/releases/download/v${PROTOC_VERSION}/protoc-${PROTOC_VERSION}-linux-x86_64.zip"
+          unzip -q protoc.zip -d "$HOME/protoc"
+          echo "$HOME/protoc/bin" >> "$GITHUB_PATH"
+      - run: cargo run --locked -p acc-bridge --example gen_fixtures
+      - run: python3 tools/make_synthetic_dump.py
+      - working-directory: app
+        run: |
+          flutter pub get
+          tool/generate_proto.sh
+          dart run build_runner build --delete-conflicting-outputs
+      - run: git diff --exit-code
+
+  app:
+    name: App
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - working-directory: app
+        run: |
+          flutter pub get
+          flutter analyze --fatal-infos
+          flutter test
+      - name: End-to-end against the mock bridge
+        run: |
+          cargo build --locked
+          ./target/debug/acc-bridge --mock --port 9100 &
+          sleep 1
+          cd app && ACC_BRIDGE_URL=ws://127.0.0.1:9100/ flutter test test/bridge_e2e_test.dart
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - working-directory: app
+        run: flutter build apk --debug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: acc-dashboard-debug-apk
+          path: app/build/app/outputs/flutter-apk/app-debug.apk
+
+  ios:
+    name: App (iOS build)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+      - working-directory: app
+        run: |
+          flutter pub get
+          flutter build ios --debug --no-codesign

@@ -72,7 +72,10 @@ fn synthetic_dump_parses_to_documented_values() {
     assert_eq!(g.packet_id, 17_334);
     assert_eq!(g.status(), pb::AccStatus::Live);
     assert_eq!(g.session(), pb::SessionType::Race);
-    assert_eq!((g.current_lap_ms, g.last_lap_ms, g.best_lap_ms, g.delta_lap_ms), (62_345, 108_120, 107_455, -431));
+    assert_eq!(
+        (g.current_lap_ms, g.last_lap_ms, g.best_lap_ms, g.delta_lap_ms),
+        (62_345, 108_120, 107_455, -431)
+    );
     assert!(!g.delta_positive);
     assert_eq!((g.position, g.completed_laps, g.session_index), (4, 9, 1));
     assert_eq!(g.flag(), pb::FlagType::Blue);

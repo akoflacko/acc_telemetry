@@ -34,9 +34,8 @@ impl<P: Page> Mapping<P> {
     pub(super) fn open() -> Result<Self, ShmError> {
         let name = HSTRING::from(P::MAPPING_NAME);
         // SAFETY: `name` is a valid NUL-terminated wide string that outlives the call.
-        let handle = unsafe { OpenFileMappingW(FILE_MAP_READ.0, false, &name) }.map_err(|e| {
-            ShmError::Open { page: P::MAPPING_NAME, reason: e.message() }
-        })?;
+        let handle = unsafe { OpenFileMappingW(FILE_MAP_READ.0, false, &name) }
+            .map_err(|e| ShmError::Open { page: P::MAPPING_NAME, reason: e.message() })?;
         // SAFETY: `handle` is a valid file mapping handle; mapping P::SIZE bytes
         // read-only. Fails (null view) if the section is smaller than P::SIZE.
         let view = unsafe { MapViewOfFile(handle, FILE_MAP_READ, 0, 0, P::SIZE) };

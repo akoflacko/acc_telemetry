@@ -6,5 +6,4 @@ include!(concat!(env!("OUT_DIR"), "/acc.telemetry.v1.rs"));
 include!(concat!(env!("OUT_DIR"), "/acc.telemetry.v1.serde.rs"));
 
 /// Encoded `FileDescriptorSet` of the protocol.
-pub const FILE_DESCRIPTOR_SET: &[u8] =
-    include_bytes!(concat!(env!("OUT_DIR"), "/telemetry_descriptor.bin"));
+pub const FILE_DESCRIPTOR_SET: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/telemetry_descriptor.bin"));

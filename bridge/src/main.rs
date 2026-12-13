@@ -34,7 +34,11 @@ async fn run(args: Args) -> anyhow::Result<()> {
         .await
         .with_context(|| format!("cannot listen on {}:{}", args.bind, args.port))?;
 
-    tracing::info!("ACC bridge {} ({})", env!("CARGO_PKG_VERSION"), if args.mock { "mock data" } else { "ACC shared memory" });
+    tracing::info!(
+        "ACC bridge {} ({})",
+        env!("CARGO_PKG_VERSION"),
+        if args.mock { "mock data" } else { "ACC shared memory" }
+    );
     let ips = net::local_ipv4();
     if ips.is_empty() {
         tracing::warn!("no network interface found; listening on {}:{}", args.bind, args.port);
@@ -50,7 +54,8 @@ async fn run(args: Args) -> anyhow::Result<()> {
     let (stop_tx, stop_rx) = watch::channel(false);
     let server = tokio::spawn(server::serve(listener, hub.clone(), stop_rx));
 
-    let source: Box<dyn Source> = if args.mock { Box::new(MockSource::new()) } else { Box::new(LiveSource::new()) };
+    let source: Box<dyn Source> =
+        if args.mock { Box::new(MockSource::new()) } else { Box::new(LiveSource::new()) };
     tokio::select! {
         () = poll(source, &hub, &args) => {}
         result = tokio::signal::ctrl_c() => {

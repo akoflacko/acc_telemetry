@@ -96,8 +96,19 @@ fn wheels(v: [f32; 4]) -> pb::Wheels {
 pub fn physics(p: &SPageFilePhysics) -> pb::Physics {
     // Copy packed fields to locals: references into packed structs are not allowed.
     let SPageFilePhysics {
-        packetId, speedKmh, rpms, gear: raw_gear, gas, brake, fuel, wheelsPressure,
-        tyreCoreTemperature, brakeTemp, tc, abs, ..
+        packetId,
+        speedKmh,
+        rpms,
+        gear: raw_gear,
+        gas,
+        brake,
+        fuel,
+        wheelsPressure,
+        tyreCoreTemperature,
+        brakeTemp,
+        tc,
+        abs,
+        ..
     } = *p;
     pb::Physics {
         packet_id: packetId,
@@ -119,9 +130,23 @@ pub fn physics(p: &SPageFilePhysics) -> pb::Physics {
 #[must_use]
 pub fn graphics(g: &SPageFileGraphic) -> pb::Graphics {
     let SPageFileGraphic {
-        packetId, status, session, iCurrentTime, iLastTime, iBestTime, iDeltaLapTime,
-        isDeltaPositive, position, completedLaps, fuelXLap, flag: raw_flag, TC, ABS,
-        normalizedCarPosition, sessionIndex, ..
+        packetId,
+        status,
+        session,
+        iCurrentTime,
+        iLastTime,
+        iBestTime,
+        iDeltaLapTime,
+        isDeltaPositive,
+        position,
+        completedLaps,
+        fuelXLap,
+        flag: raw_flag,
+        TC,
+        ABS,
+        normalizedCarPosition,
+        sessionIndex,
+        ..
     } = *g;
     pb::Graphics {
         packet_id: packetId,
