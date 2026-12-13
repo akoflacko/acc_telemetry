@@ -1,0 +1,9 @@
+/target/
+**/.dart_tool/
+**/build/
+app/.flutter-plugins
+app/.flutter-plugins-dependencies
+app/.idea/
+*.iml
+.DS_Store
+bridge/tests/data/real/*.bin

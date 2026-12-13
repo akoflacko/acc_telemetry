@@ -1,0 +1,9 @@
+{
+  "staticInfo": {
+    "smVersion": "1.9",
+    "carModel": "porsche_992_gt3_r",
+    "track": "nürburgring",
+    "maxRpm": 9250,
+    "maxFuel": 120.0
+  }
+}

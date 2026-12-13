@@ -1,0 +1,15 @@
+{
+  "physics": {
+    "packetId": 7,
+    "speedKmh": 3.5,
+    "rpm": 2100,
+    "gear": -1,
+    "gas": 0.125,
+    "brake": 0.5,
+    "fuel": 60.0,
+    "tyrePressure": { "frontLeft": 24.0, "frontRight": 24.0, "rearLeft": 23.5, "rearRight": 23.5 },
+    "tyreCoreTemp": { "frontLeft": 30.0, "frontRight": 30.0, "rearLeft": 29.5, "rearRight": 29.5 },
+    "brakeTemp": { "frontLeft": 120.0, "frontRight": 120.0, "rearLeft": 110.0, "rearRight": 110.0 },
+    "absActive": 0.75
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "status": {
+    "state": "BRIDGE_STATE_LIVE",
+    "accStatus": "ACC_STATUS_LIVE",
+    "mock": true,
+    "protocolVersion": "PROTOCOL_VERSION_CURRENT",
+    "bridgeVersion": "0.1.0"
+  }
+}

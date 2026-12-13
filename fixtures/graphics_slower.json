@@ -1,0 +1,16 @@
+{
+  "graphics": {
+    "packetId": 99,
+    "status": "ACC_STATUS_PAUSE",
+    "session": "SESSION_TYPE_HOTSTINT_SUPERPOLE",
+    "currentLapMs": 1000,
+    "deltaLapMs": 2048,
+    "position": 1,
+    "fuelPerLap": 3.0,
+    "flag": "FLAG_TYPE_ORANGE",
+    "tcLevel": 11,
+    "absLevel": 1,
+    "normalizedCarPosition": 0.03125,
+    "deltaPositive": true
+  }
+}

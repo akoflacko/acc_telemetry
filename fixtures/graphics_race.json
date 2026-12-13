@@ -1,0 +1,19 @@
+{
+  "graphics": {
+    "packetId": 16071,
+    "status": "ACC_STATUS_LIVE",
+    "session": "SESSION_TYPE_RACE",
+    "currentLapMs": 63412,
+    "lastLapMs": 108741,
+    "bestLapMs": 107986,
+    "deltaLapMs": -1250,
+    "position": 3,
+    "completedLaps": 12,
+    "fuelPerLap": 2.875,
+    "flag": "FLAG_TYPE_YELLOW",
+    "tcLevel": 3,
+    "absLevel": 2,
+    "normalizedCarPosition": 0.5625,
+    "sessionIndex": 2
+  }
+}

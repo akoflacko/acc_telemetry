@@ -1,0 +1,8 @@
+{
+  "status": {
+    "state": "BRIDGE_STATE_WAITING_FOR_GAME",
+    "protocolVersion": "PROTOCOL_VERSION_CURRENT",
+    "bridgeVersion": "0.1.0",
+    "message": "cannot open Local\\acpmf_physics: The system cannot find the file specified."
+  }
+}
