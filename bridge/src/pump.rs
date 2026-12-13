@@ -23,7 +23,8 @@ pub const STALL_TIMEOUT: Duration = Duration::from_secs(3);
 #[derive(Debug, Default)]
 pub struct TickOutput {
     pub frames: Vec<pb::Frame>,
-    /// Raw pages to write for `--dump` (set once, on the first live tick).
+    /// Raw pages to write for `--dump` (set once, on the first live tick with
+    /// a populated physics page).
     pub dump: Option<RawPages>,
 }
 
@@ -135,6 +136,9 @@ impl<S: Source> Pump<S> {
                 return out;
             };
             let physics = convert::physics(&raw_physics);
+            // ACC reports LIVE a few seconds before it fills the physics page; until
+            // then everything but the packet id is zero and a dump would be useless.
+            let populated = { raw_physics.wheelsPressure }.iter().all(|&p| p > 0.0);
             if self.stalled(physics.packet_id, now) {
                 tracing::warn!("telemetry stalled, reopening shared memory");
                 self.status(&mut out, now, pb::BridgeState::NotLive, "telemetry stalled".into());
@@ -142,7 +146,7 @@ impl<S: Source> Pump<S> {
                 return out;
             }
             out.frames.push(frame(Payload::Physics(physics)));
-            if self.want_dump {
+            if self.want_dump && populated {
                 out.dump = self.source.raw();
                 self.want_dump = out.dump.is_none();
             }
@@ -218,6 +222,7 @@ mod tests {
         packet: i32,
         session_index: i32,
         connects: u32,
+        pressure: f32,
     }
 
     impl Source for Scripted {
@@ -240,6 +245,7 @@ mod tests {
             let mut p = SPageFilePhysics::zeroed();
             p.packetId = self.packet;
             p.gear = 2;
+            p.wheelsPressure = [self.pressure; 4];
             self.connected.then_some(p)
         }
         fn graphics(&mut self) -> Option<SPageFileGraphic> {
@@ -254,7 +260,10 @@ mod tests {
             self.connected.then_some(s)
         }
         fn raw(&mut self) -> Option<RawPages> {
-            None
+            let physics = self.physics()?.to_bytes();
+            let graphics = self.graphics()?.to_bytes();
+            let statics = self.statics()?.to_bytes();
+            Some(RawPages { physics, graphics, statics })
         }
         fn is_mock(&self) -> bool {
             false
@@ -354,6 +363,20 @@ mod tests {
         }
         assert_eq!(statuses.first(), Some(&pb::BridgeState::Live));
         assert!(statuses.contains(&pb::BridgeState::NotLive));
+    }
+
+    #[test]
+    fn dump_waits_for_populated_physics() {
+        let t0 = Instant::now();
+        let src = Scripted { available: true, status: 2, ..Default::default() };
+        let mut pump = Pump::new(src, t0, true);
+        for i in 0..10 {
+            pump.source.packet += 1;
+            assert!(pump.tick(t0 + TICK * i).dump.is_none(), "physics page is still empty");
+        }
+        pump.source.pressure = 25.5;
+        assert!(pump.tick(t0 + TICK * 10).dump.is_some());
+        assert!(pump.tick(t0 + TICK * 11).dump.is_none(), "dumped once");
     }
 
     #[test]
