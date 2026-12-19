@@ -118,3 +118,54 @@ mod tests {
         assert!(matches!(Store::open(&path), Err(StoreError::TooNew { .. })));
     }
 }
+
+/// Key of a cached AI answer.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AiCacheKey {
+    pub lap_id: i64,
+    pub reference_lap_id: i64,
+    pub prompt_version: i32,
+    pub provider: String,
+    pub model: String,
+}
+
+impl Store {
+    /// A cached AI answer (JSON) and when it was made.
+    ///
+    /// # Errors
+    /// SQL errors.
+    pub fn ai_cached(&self, key: &AiCacheKey) -> Result<Option<(String, String)>, StoreError> {
+        Ok(self
+            .conn
+            .query_row(
+                "SELECT response_json, created_at FROM ai_cache
+                 WHERE lap_id = ?1 AND reference_lap_id = ?2 AND prompt_version = ?3 AND provider = ?4 AND model = ?5",
+                params![key.lap_id, key.reference_lap_id, key.prompt_version, key.provider, key.model],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .optional()?)
+    }
+
+    /// Stores (replaces) an AI answer.
+    ///
+    /// # Errors
+    /// SQL errors.
+    pub fn ai_cache_put(&self, key: &AiCacheKey, response_json: &str) -> Result<(), StoreError> {
+        self.conn.execute(
+            "INSERT INTO ai_cache (lap_id, reference_lap_id, prompt_version, provider, model, created_at, response_json)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
+             ON CONFLICT (lap_id, reference_lap_id, prompt_version, provider, model)
+             DO UPDATE SET created_at = excluded.created_at, response_json = excluded.response_json",
+            params![
+                key.lap_id,
+                key.reference_lap_id,
+                key.prompt_version,
+                key.provider,
+                key.model,
+                laps::now_utc(),
+                response_json
+            ],
+        )?;
+        Ok(())
+    }
+}

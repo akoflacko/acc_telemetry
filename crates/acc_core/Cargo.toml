@@ -14,7 +14,11 @@ futures-util.workspace = true
 if-addrs = "0.16"
 pbjson = "0.9"
 prost.workspace = true
+futures-core = "0.3"
+keyring = { version = "3.6", default-features = false }
+reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "http2", "charset"] }
 rusqlite = { version = "0.44", features = ["bundled"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
@@ -24,7 +28,14 @@ zstd = "0.14"
 tracing.workspace = true
 
 [target.'cfg(windows)'.dependencies]
+keyring = { version = "3.6", default-features = false, features = ["windows-native"] }
 windows = { version = "0.101", features = ["Win32_Foundation", "Win32_System_Memory"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+keyring = { version = "3.6", default-features = false, features = ["linux-native"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+keyring = { version = "3.6", default-features = false, features = ["apple-native"] }
 
 [build-dependencies]
 pbjson-build = "0.9"
@@ -34,6 +45,7 @@ protox = "0.10"
 
 [dev-dependencies]
 tempfile = "3"
+wiremock = "0.6"
 
 [lints]
 workspace = true
