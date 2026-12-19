@@ -71,6 +71,29 @@ enum FlagType {
   FLAG_TYPE_ORANGE = 9;     // ACC_ORANGE_FLAG = 8
 }
 
+// ACC_TRACK_GRIP_STATUS from the shared memory.
+enum TrackGrip {
+  TRACK_GRIP_UNSPECIFIED = 0;
+  TRACK_GRIP_GREEN = 1;    // ACC_GREEN = 0
+  TRACK_GRIP_FAST = 2;     // ACC_FAST = 1
+  TRACK_GRIP_OPTIMUM = 3;  // ACC_OPTIMUM = 2
+  TRACK_GRIP_GREASY = 4;   // ACC_GREASY = 3
+  TRACK_GRIP_DAMP = 5;     // ACC_DAMP = 4
+  TRACK_GRIP_WET = 6;      // ACC_WET = 5
+  TRACK_GRIP_FLOODED = 7;  // ACC_FLOODED = 6
+}
+
+// ACC_RAIN_INTENSITY from the shared memory.
+enum RainIntensity {
+  RAIN_INTENSITY_UNSPECIFIED = 0;
+  RAIN_INTENSITY_NONE = 1;          // ACC_NO_RAIN = 0
+  RAIN_INTENSITY_DRIZZLE = 2;       // ACC_DRIZZLE = 1
+  RAIN_INTENSITY_LIGHT = 3;         // ACC_LIGHT_RAIN = 2
+  RAIN_INTENSITY_MEDIUM = 4;        // ACC_MEDIUM_RAIN = 3
+  RAIN_INTENSITY_HEAVY = 5;         // ACC_HEAVY_RAIN = 4
+  RAIN_INTENSITY_THUNDERSTORM = 6;  // ACC_THUNDERSTORM = 5
+}
+
 // What the bridge itself is doing.
 enum BridgeState {
   BRIDGE_STATE_UNSPECIFIED = 0;
@@ -80,6 +103,13 @@ enum BridgeState {
   BRIDGE_STATE_NOT_LIVE = 2;
   // Telemetry is streaming.
   BRIDGE_STATE_LIVE = 3;
+}
+
+// A 3D vector.
+message Vector3 {
+  float x = 1;
+  float y = 2;
+  float z = 3;
 }
 
 // One value per wheel. Order as in the shared memory: FL, FR, RL, RR.
@@ -117,6 +147,14 @@ message Physics {
   float tc_active = 11;
   // abs, ABS intervention ("ABS in action"), 0.0 = none.
   float abs_active = 12;
+  // steerAngle, steering input -1.0 (left) .. 1.0 (right).
+  float steer_angle = 13;
+  // accG, acceleration in the car frame, g: x lateral, y vertical, z longitudinal.
+  Vector3 acc_g = 14;
+  // airTemp, air temperature, °C.
+  float air_temp = 15;
+  // roadTemp, track temperature, °C.
+  float road_temp = 16;
 }
 
 // SPageFileGraphic. Sent at 10 Hz while LIVE.
@@ -153,6 +191,26 @@ message Graphics {
   int32 session_index = 15;
   // isDeltaPositive: 1 when delta_lap_ms is positive (slower than best).
   bool delta_positive = 16;
+  // isValidLap: false once the lap was invalidated (track limits, ...).
+  bool is_valid_lap = 17;
+  // currentSectorIndex, 0-based.
+  int32 current_sector = 18;
+  // isInPit: car is in the pit box.
+  bool in_pit = 19;
+  // isInPitLane: car is in the pit lane.
+  bool in_pit_lane = 20;
+  // trackGripStatus.
+  TrackGrip track_grip = 21;
+  // rainIntensity.
+  RainIntensity rain_intensity = 22;
+  // carCoordinates[i] where carID[i] == playerCarID: player car position, m (world).
+  Vector3 car_position = 23;
+  // lastSectorTime, time of the last completed sector, ms.
+  int32 last_sector_ms = 24;
+  // sessionTimeLeft, ms; negative = not timed.
+  sint32 session_time_left_ms = 25;
+  // Clock, time of day, s since midnight.
+  float clock_s = 26;
 }
 
 // SPageFileStatic. Sent once when a client connects and on every session change.
@@ -167,6 +225,8 @@ message StaticInfo {
   int32 max_rpm = 4;
   // maxFuel, fuel tank capacity, litres.
   float max_fuel = 5;
+  // sectorCount.
+  int32 sector_count = 6;
 }
 
 // State of the bridge. Sent on every change, to every new client, and once per

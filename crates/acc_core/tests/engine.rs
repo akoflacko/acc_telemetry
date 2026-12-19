@@ -65,3 +65,41 @@ async fn busy_port_is_an_error() {
     assert!(err.to_string().contains("cannot listen"), "{err}");
     first.stop().await;
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn engine_records_laps_into_the_store() {
+    use std::sync::{Arc, Mutex};
+
+    use acc_core::engine::EngineEvent;
+    use acc_core::source::MockSource;
+    use acc_core::store::{LapFilter, Store};
+
+    let store = Arc::new(Mutex::new(Store::in_memory().unwrap()));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let config = EngineConfig { record_rate_hz: 50, store: Some(store.clone()), ..mock_config() };
+    // 60x: a 92 s lap takes ~1.5 s.
+    let engine = Engine::with_listener(listener, addr, Box::new(MockSource::with_speedup(60.0)), config);
+    let mut events = engine.events();
+    let mut saved = Vec::new();
+    timeout(Duration::from_secs(20), async {
+        while saved.len() < 3 {
+            match events.recv().await.unwrap() {
+                EngineEvent::LapSaved { lap_number, flags, .. } => saved.push((lap_number, flags)),
+                EngineEvent::StoreError(e) => panic!("{e}"),
+                EngineEvent::SessionStarted { track, .. } => assert_eq!(track, "monza"),
+            }
+        }
+    })
+    .await
+    .expect("laps were not recorded");
+    engine.stop().await;
+    assert!(saved[0].1.out_lap, "first lap leaves the pits");
+    assert!(saved[1].1.is_clean() && saved[2].1.is_clean(), "{saved:?}");
+    let laps = store.lock().unwrap().laps(&LapFilter::default()).unwrap();
+    assert!(laps.len() >= 3);
+    let samples = store.lock().unwrap().lap_samples(laps[1].id).unwrap().unwrap();
+    assert_eq!(samples.sample_rate_hz, 50);
+    // 50 Hz of real time; at 60x a lap lasts ~1.5 s.
+    assert!(samples.t_ms.len() > 50, "{} samples", samples.t_ms.len());
+}

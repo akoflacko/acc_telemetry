@@ -1,10 +1,17 @@
-//! A plausible ACC session without the game: a GT3 car lapping a fast
-//! 5.8 km track. Values follow simple physics so that every widget on the
-//! dashboard moves: gears and revs follow speed, pedals follow the speed
-//! profile, fuel drains, tyres warm up and pressures pass through the
-//! 26-27 psi window, lap times vary and a yellow flag appears every 3rd lap.
+//! A plausible ACC practice session without the game: a GT3 car on a fast
+//! 5.8 km track. Values follow simple physics so that every widget and every
+//! analysis step has something real to work with:
+//!
+//! * the track shape is built from the speed profile (tight where slow), so
+//!   the map, the steering and the lateral g agree with the speeds;
+//! * the session starts in the pit box: lap 1 is an out lap;
+//! * a repeating schedule of 8 laps: lap 4 is invalidated (track limits),
+//!   lap 6 is an in lap that ends with a pit stop, lap 7 is an out lap;
+//! * lap times vary, fuel drains, tyres warm up through the 26–27 psi window,
+//!   and a yellow flag shows on every 3rd lap.
 
-use std::f32::consts::TAU;
+use std::f32::consts::{PI, TAU};
+use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 
 use crate::convert::to_wide;
@@ -17,6 +24,14 @@ const MAX_RPM: i32 = 9250;
 const MAX_FUEL_L: f32 = 120.0;
 const FUEL_PER_LAP_L: f32 = 2.9;
 const V_MAX_KMH: f32 = 272.0;
+const PIT_LIMIT_KMH: f32 = 60.0;
+/// Where the pit lane joins and leaves the track (normalised position).
+const PIT_ENTRY: f32 = 0.955;
+const PIT_EXIT: f32 = 0.06;
+/// Time standing in the pit box.
+const PIT_STOP: Duration = Duration::from_secs(5);
+/// Sector boundaries.
+const SECTORS: [f32; 2] = [0.32, 0.68];
 /// (position on the lap, minimum speed in km/h).
 const CORNERS: [(f32, f32); 7] = [
     (0.085, 82.0),
@@ -31,6 +46,11 @@ const CORNERS: [(f32, f32); 7] = [
 const GEAR_TOP_KMH: [f32; 6] = [88.0, 124.0, 160.0, 196.0, 234.0, 280.0];
 /// Simulation step; real time is integrated in steps of this size.
 const STEP: Duration = Duration::from_millis(5);
+/// Laps of the repeating schedule (1-based lap number within the cycle).
+const CYCLE: i32 = 8;
+const INVALID_LAP: i32 = 4;
+const IN_LAP: i32 = 6;
+const G: f32 = 9.81;
 
 /// Speed profile of the reference lap, km/h at normalised position `x`.
 fn profile_kmh(x: f32) -> f32 {
@@ -48,23 +68,107 @@ fn pace(k: i32) -> f32 {
     1.0 + 0.009 * (k as f32 * 2.3).sin() + 0.004 * (k as f32 * 0.7).cos()
 }
 
+/// Track centre line, built once: `GEOMETRY_POINTS` points evenly spaced by
+/// distance, with the curvature at each.
+struct Geometry {
+    xz: Vec<(f32, f32)>,
+    curvature: Vec<f32>,
+}
+
+const GEOMETRY_POINTS: usize = 4096;
+
+fn geometry() -> &'static Geometry {
+    static GEOMETRY: OnceLock<Geometry> = OnceLock::new();
+    GEOMETRY.get_or_init(|| {
+        let n = GEOMETRY_POINTS;
+        let ds = TRACK_LENGTH_M / n as f32;
+        // Curvature that a 2 g car needs at the profile speed: tight where slow.
+        let raw: Vec<f32> = (0..n)
+            .map(|i| {
+                let v = profile_kmh(i as f32 / n as f32) / 3.6;
+                (2.0 * G / (v * v)).max(0.0) - 2.0 * G / ((V_MAX_KMH / 3.6).powi(2))
+            })
+            .collect();
+        // Scale so the heading turns exactly once around.
+        let total: f32 = raw.iter().sum::<f32>() * ds;
+        let curvature: Vec<f32> = raw.iter().map(|k| k * TAU / total).collect();
+        let (mut x, mut z, mut heading) = (0.0f32, 0.0f32, 0.0f32);
+        let mut xz = Vec::with_capacity(n);
+        for k in &curvature {
+            xz.push((x, z));
+            heading += k * ds;
+            x += heading.cos() * ds;
+            z += heading.sin() * ds;
+        }
+        // Close the loop: spread the end gap along the lap, then scale back to
+        // the track length (closing shortens it a little).
+        let (gx, gz) = (x - xz[0].0, z - xz[0].1);
+        for (i, p) in xz.iter_mut().enumerate() {
+            let f = i as f32 / n as f32;
+            p.0 -= gx * f;
+            p.1 -= gz * f;
+        }
+        let length: f32 = (0..n)
+            .map(|i| {
+                let (a, b) = (xz[i], xz[(i + 1) % n]);
+                ((b.0 - a.0).powi(2) + (b.1 - a.1).powi(2)).sqrt()
+            })
+            .sum();
+        let scale = TRACK_LENGTH_M / length;
+        for p in &mut xz {
+            p.0 = p.0 * scale - 340.0;
+            p.1 = p.1 * scale + 333.0;
+        }
+        Geometry { xz, curvature }
+    })
+}
+
+fn sample_geometry(pos: f32) -> ((f32, f32), f32) {
+    let g = geometry();
+    let n = GEOMETRY_POINTS;
+    let f = pos.rem_euclid(1.0) * n as f32;
+    let i = (f as usize).min(n - 1);
+    let j = (i + 1) % n;
+    let t = f - i as f32;
+    let (a, b) = (g.xz[i], g.xz[j]);
+    ((a.0 + (b.0 - a.0) * t, a.1 + (b.1 - a.1) * t), g.curvature[i])
+}
+
+/// Where the car is in the session.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Phase {
+    /// Standing in the pit box; leaves when the time is up.
+    PitBox { left: Duration },
+    /// Driving (on track or in the pit lane).
+    Driving,
+}
+
 /// Simulated telemetry source. See the module docs.
 #[derive(Debug)]
 pub struct MockSource {
     connected: bool,
     realtime: bool,
+    /// Simulated seconds per real second.
+    speedup: f32,
     last_sync: Instant,
     packet: i32,
     /// Seconds since start.
     t: f32,
     x: f32,
+    phase: Phase,
     lap_ms: f32,
+    /// Completed laps.
     laps: i32,
     last_ms: i32,
     best_ms: i32,
     best_pace: f32,
+    lap_valid: bool,
+    last_sector_ms: i32,
+    sector_started_ms: f32,
+    sector: i32,
     fuel: f32,
     speed: f32,
+    accel: f32,
     gear: i32,
     brake_temp: [f32; 4],
     gas: f32,
@@ -81,45 +185,44 @@ impl MockSource {
     /// A simulator that follows wall-clock time.
     #[must_use]
     pub fn new() -> Self {
-        let reference = Self::reference_lap_ms();
-        let mut s = Self {
+        Self {
             connected: false,
             realtime: true,
+            speedup: 1.0,
             last_sync: Instant::now(),
             packet: 0,
             t: 0.0,
             x: 0.0,
+            phase: Phase::PitBox { left: Duration::from_secs(2) },
             lap_ms: 0.0,
-            laps: 2,
-            last_ms: (reference * pace(1)) as i32,
-            best_ms: 0,
-            best_pace: pace(0).min(pace(1)),
+            laps: 0,
+            last_ms: i32::MAX,
+            best_ms: i32::MAX,
+            best_pace: f32::MAX,
+            lap_valid: true,
+            last_sector_ms: 0,
+            sector_started_ms: 0.0,
+            sector: 0,
             fuel: 64.0,
-            speed: profile_kmh(0.0),
-            gear: 6,
-            brake_temp: [320.0; 4],
-            gas: 1.0,
+            speed: 0.0,
+            accel: 0.0,
+            gear: 1,
+            brake_temp: [120.0; 4],
+            gas: 0.0,
             brake: 0.0,
-        };
-        s.best_ms = (reference * s.best_pace) as i32;
-        s
+        }
     }
 
-    /// A simulator that only moves on [`MockSource::step`] (for tests).
+    /// A wall-clock simulator running `speedup` times faster (tests, demos).
+    #[must_use]
+    pub fn with_speedup(speedup: f32) -> Self {
+        Self { speedup: speedup.max(0.01), ..Self::new() }
+    }
+
+    /// A simulator that only moves on [`MockSource::step`] (tests, fixtures).
     #[must_use]
     pub fn manual() -> Self {
         Self { realtime: false, ..Self::new() }
-    }
-
-    /// Lap time of the reference profile, ms.
-    fn reference_lap_ms() -> f32 {
-        let dt = STEP.as_secs_f32();
-        let (mut x, mut t) = (0.0f32, 0.0f32);
-        while x < 1.0 {
-            x += profile_kmh(x) / 3.6 * dt / TRACK_LENGTH_M;
-            t += dt;
-        }
-        t * 1000.0
     }
 
     fn sync(&mut self) {
@@ -127,11 +230,10 @@ impl MockSource {
             return;
         }
         let now = Instant::now();
-        let mut elapsed = now.duration_since(self.last_sync);
         // After a long stall (debugger, sleep) do not replay minutes of driving.
-        elapsed = elapsed.min(Duration::from_secs(1));
+        let elapsed = now.duration_since(self.last_sync).min(Duration::from_secs(1));
         self.last_sync = now;
-        self.step(elapsed);
+        self.step(elapsed.mul_f32(self.speedup));
     }
 
     /// Advances the simulation by `dt`.
@@ -145,16 +247,50 @@ impl MockSource {
         self.packet = self.packet.wrapping_add(1);
     }
 
+    /// 1-based lap number within the schedule cycle.
+    fn cycle_lap(&self) -> i32 {
+        self.laps % CYCLE + 1
+    }
+
+    fn in_pit_lane(&self) -> bool {
+        matches!(self.phase, Phase::PitBox { .. })
+            || (self.cycle_lap() == IN_LAP && self.x >= PIT_ENTRY)
+            || ((self.cycle_lap() == IN_LAP + 1 || self.laps == 0) && self.x < PIT_EXIT)
+    }
+
     fn integrate(&mut self, dt: f32) {
+        if let Phase::PitBox { left } = self.phase {
+            self.speed = 0.0;
+            self.gas = 0.0;
+            self.brake = 1.0;
+            self.gear = 1;
+            self.accel = 0.0;
+            self.t += dt;
+            self.lap_ms += dt * 1000.0;
+            match left.checked_sub(Duration::from_secs_f32(dt)) {
+                Some(rest) if !rest.is_zero() => self.phase = Phase::PitBox { left: rest },
+                _ => {
+                    self.phase = Phase::Driving;
+                    self.fuel = self.fuel.max(MAX_FUEL_L * 0.5);
+                }
+            }
+            return;
+        }
+
         let p = pace(self.laps);
-        let target = profile_kmh(self.x) / p;
-        let ahead = profile_kmh((self.x + 0.004) % 1.0) / p;
+        // Slow down for the pit lane before the entry line, like a driver would.
+        let pitting = self.cycle_lap() == IN_LAP && self.x >= PIT_ENTRY - 0.035;
+        let limit = if self.in_pit_lane() || pitting { PIT_LIMIT_KMH } else { f32::MAX };
+        let target = (profile_kmh(self.x) / p).min(limit);
+        let ahead = (profile_kmh((self.x + 0.004) % 1.0) / p).min(limit);
+        let before = self.speed;
         self.speed += (target - self.speed) * (dt * 8.0).min(1.0);
+        self.accel = (self.speed - before) / 3.6 / dt / G;
 
         let slope = ahead - target;
         let (gas, brake) = if slope < -4.0 {
             (0.0, ((-slope) / 40.0).clamp(0.25, 1.0))
-        } else if slope > 2.0 || target > V_MAX_KMH / p - 3.0 {
+        } else if slope > 2.0 || target > V_MAX_KMH / p - 3.0 || self.speed < target - 5.0 {
             (1.0, 0.0)
         } else {
             (0.55 + slope.clamp(0.0, 2.0) * 0.2, 0.0)
@@ -163,7 +299,6 @@ impl MockSource {
         self.brake += (brake - self.brake) * (dt * 15.0).min(1.0);
 
         let up = GEAR_TOP_KMH.iter().position(|&top| self.speed < top * 0.97).unwrap_or(5) as i32 + 1;
-        // Hysteresis: downshift only once clearly below the lower gear's range.
         if up > self.gear || self.speed < GEAR_TOP_KMH[(self.gear - 2).max(0) as usize] * 0.85 {
             self.gear = up;
         }
@@ -174,27 +309,55 @@ impl MockSource {
             *temp += (heat - (*temp - 180.0) * 0.35) * dt;
         }
 
-        self.x += self.speed / 3.6 * dt / TRACK_LENGTH_M;
+        let dx = self.speed / 3.6 * dt / TRACK_LENGTH_M;
+        self.x += dx;
         self.lap_ms += dt * 1000.0;
         self.t += dt;
-        self.fuel = (self.fuel - FUEL_PER_LAP_L * self.speed / 3.6 * dt / TRACK_LENGTH_M).max(0.0);
-        if self.fuel <= 0.5 {
-            self.fuel = MAX_FUEL_L * 0.6; // "refuelled": keep the demo going
+        self.fuel = (self.fuel - FUEL_PER_LAP_L * dx).max(0.0);
+
+        // Track limits on the invalid lap of the cycle.
+        if self.cycle_lap() == INVALID_LAP && self.x > 0.3 {
+            self.lap_valid = false;
+        }
+        // Sectors.
+        let sector = SECTORS.iter().filter(|&&b| self.x >= b).count() as i32;
+        if sector != self.sector && self.x < 1.0 {
+            self.last_sector_ms = (self.lap_ms - self.sector_started_ms) as i32;
+            self.sector_started_ms = self.lap_ms;
+            self.sector = sector;
         }
 
         if self.x >= 1.0 {
-            self.x -= 1.0;
-            self.last_ms = self.lap_ms as i32;
-            if self.last_ms < self.best_ms {
-                self.best_ms = self.last_ms;
-                self.best_pace = p;
-            }
-            self.lap_ms = 0.0;
-            self.laps += 1;
+            self.cross_line(p);
+        }
+    }
+
+    fn cross_line(&mut self, pace_now: f32) {
+        self.x -= 1.0;
+        let was_in_lap = self.cycle_lap() == IN_LAP;
+        self.last_ms = self.lap_ms as i32;
+        self.last_sector_ms = (self.lap_ms - self.sector_started_ms) as i32;
+        // ACC keeps the best among valid laps; out laps start in the pits and are slow anyway.
+        if self.lap_valid && self.last_ms < self.best_ms {
+            self.best_ms = self.last_ms;
+            self.best_pace = pace_now;
+        }
+        self.laps += 1;
+        self.lap_ms = 0.0;
+        self.sector_started_ms = 0.0;
+        self.sector = 0;
+        self.lap_valid = true;
+        if was_in_lap {
+            // The in lap ends in the pit lane: stop in the box just after the line.
+            self.phase = Phase::PitBox { left: PIT_STOP };
+            self.speed = 0.0;
         }
     }
 
     fn rpm(&self) -> i32 {
+        if self.speed < 1.0 {
+            return 1100;
+        }
         let g = (self.gear - 1).clamp(0, 5) as usize;
         let low = if g == 0 { 0.0 } else { GEAR_TOP_KMH[g - 1] * 0.8 };
         let span = (GEAR_TOP_KMH[g] - low).max(1.0);
@@ -213,6 +376,8 @@ impl MockSource {
             pressure[i] = 24.9 + 2.3 * warm + offsets[i] + 0.12 * wobble;
             core[i] = 62.0 + 26.0 * warm + offsets[i] * 8.0 + 3.0 * wobble;
         }
+        let (_, curvature) = sample_geometry(self.x);
+        let v = self.speed / 3.6;
         p.packetId = self.packet;
         p.speedKmh = self.speed;
         p.rpms = self.rpm();
@@ -220,22 +385,30 @@ impl MockSource {
         p.gas = self.gas;
         p.brake = self.brake;
         p.fuel = self.fuel;
+        p.steerAngle = (curvature * 18.0).clamp(-1.0, 1.0);
+        p.accG = [v * v * curvature / G, 1.0, self.accel];
         p.wheelsPressure = pressure;
         p.tyreCoreTemperature = core;
         p.brakeTemp = self.brake_temp;
         p.tc = if self.gear <= 3 && self.gas > 0.9 && wobble > 0.6 { 0.35 } else { 0.0 };
         p.abs = if self.brake > 0.8 && wobble < -0.5 { 0.5 } else { 0.0 };
+        p.airTemp = 22.0;
+        p.roadTemp = 31.0 + 2.0 * (self.t / 600.0).sin();
         p.currentMaxRpm = MAX_RPM as f32;
         p
     }
 
     fn graphics_page(&self) -> SPageFileGraphic {
         let mut g = SPageFileGraphic::zeroed();
-        let pace_now = pace(self.laps);
-        let delta = self.lap_ms * (1.0 - self.best_pace / pace_now);
+        let ((x, z), _) = sample_geometry(self.x);
+        let delta = if self.best_ms == i32::MAX {
+            0.0
+        } else {
+            self.lap_ms * (1.0 - self.best_pace / pace(self.laps))
+        };
         g.packetId = self.packet;
         g.status = 2; // ACC_LIVE
-        g.session = 2; // ACC_RACE
+        g.session = 0; // ACC_PRACTICE
         g.iCurrentTime = self.lap_ms as i32;
         g.iLastTime = self.last_ms;
         g.iBestTime = self.best_ms;
@@ -244,12 +417,24 @@ impl MockSource {
         g.position = 3 + self.laps % 3;
         g.completedLaps = self.laps;
         g.fuelXLap = FUEL_PER_LAP_L;
-        g.flag = if self.laps % 3 == 0 && (0.42..0.47).contains(&self.x) { 2 } else { 0 };
+        g.flag = if self.laps % 3 == 2 && (0.42..0.47).contains(&self.x) { 2 } else { 0 };
         g.TC = 3;
         g.ABS = 2;
         g.normalizedCarPosition = self.x;
         g.sessionIndex = 0;
-        g.activeCars = 24;
+        g.activeCars = 1;
+        g.playerCarID = 1001;
+        g.carID[0] = 1001;
+        g.carCoordinates[0] = [x, -9.9 + 2.0 * (self.x * PI * 2.0).sin(), z];
+        g.isValidLap = i32::from(self.lap_valid);
+        g.currentSectorIndex = self.sector;
+        g.lastSectorTime = self.last_sector_ms;
+        g.isInPit = i32::from(matches!(self.phase, Phase::PitBox { .. }));
+        g.isInPitLane = i32::from(self.in_pit_lane());
+        g.trackGripStatus = 2; // ACC_OPTIMUM
+        g.rainIntensity = 0;
+        g.sessionTimeLeft = (3_600_000.0 - self.t * 1000.0).max(0.0);
+        g.Clock = 14.0 * 3600.0 + self.t;
         g
     }
 
@@ -261,7 +446,8 @@ impl MockSource {
         s.track = to_wide("monza");
         s.maxRpm = MAX_RPM;
         s.maxFuel = MAX_FUEL_L;
-        s.numCars = 24;
+        s.numCars = 1;
+        s.sectorCount = 3;
         s
     }
 }
@@ -313,27 +499,43 @@ mod tests {
     use crate::convert;
 
     #[test]
-    fn values_stay_plausible_over_several_laps() {
+    fn values_stay_plausible_over_a_schedule_cycle() {
         let mut m = MockSource::manual();
         m.connect().unwrap();
-        let start_laps = m.laps;
-        let mut saw_brake = false;
+        let mut saw = (false, false, false, false); // brake, pit, pit lane, invalid
         let mut gears = std::collections::BTreeSet::new();
-        for _ in 0..(400 * 30) {
+        for _ in 0..(9 * 100 * 30) {
             m.step(Duration::from_millis(33));
             let p = convert::physics(&m.physics().unwrap());
             let g = convert::graphics(&m.graphics().unwrap());
             assert!((0.0..=290.0).contains(&p.speed_kmh), "speed {}", p.speed_kmh);
             assert!((1..=6).contains(&p.gear), "gear {}", p.gear);
-            assert!(p.rpm > 3000 && p.rpm <= MAX_RPM + 100, "rpm {}", p.rpm);
+            assert!(p.rpm > 1000 && p.rpm <= MAX_RPM + 100, "rpm {}", p.rpm);
             assert!(p.fuel > 0.0);
-            assert!(g.best_lap_ms > 90_000 && g.best_lap_ms < 130_000, "best {}", g.best_lap_ms);
-            assert!(g.delta_lap_ms.abs() < 5_000);
-            saw_brake |= p.brake > 0.5;
+            if g.in_pit_lane {
+                assert!(p.speed_kmh <= PIT_LIMIT_KMH + 1.0, "pit lane speed {}", p.speed_kmh);
+            }
+            assert!(g.car_position.is_some());
+            saw.0 |= p.brake > 0.5;
+            saw.1 |= g.in_pit;
+            saw.2 |= g.in_pit_lane && !g.in_pit;
+            saw.3 |= !g.is_valid_lap;
             gears.insert(p.gear);
         }
-        assert!(saw_brake);
+        assert_eq!(saw, (true, true, true, true));
         assert!(gears.len() >= 4, "gears used: {gears:?}");
-        assert!(m.laps >= start_laps + 3, "completed {} laps", m.laps - start_laps);
+        assert!(m.laps >= 7, "completed {} laps", m.laps);
+        assert!(m.best_ms > 85_000 && m.best_ms < 120_000, "best {}", m.best_ms);
+    }
+
+    #[test]
+    fn geometry_is_a_closed_loop_of_the_right_length() {
+        let g = geometry();
+        let mut length = 0.0;
+        for i in 0..GEOMETRY_POINTS {
+            let (a, b) = (g.xz[i], g.xz[(i + 1) % GEOMETRY_POINTS]);
+            length += ((b.0 - a.0).powi(2) + (b.1 - a.1).powi(2)).sqrt();
+        }
+        assert!((length - TRACK_LENGTH_M).abs() / TRACK_LENGTH_M < 0.01, "length {length}");
     }
 }

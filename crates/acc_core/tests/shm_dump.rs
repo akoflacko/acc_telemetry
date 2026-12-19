@@ -90,6 +90,28 @@ fn synthetic_dump_parses_to_documented_values() {
 }
 
 #[test]
+fn real_dump_values() {
+    // The dump committed from the game: Aston Martin V8 Vantage GT3 at Monza,
+    // practice, in the pit lane. Values read back with the documented offsets.
+    let dir = data("real");
+    if !dir.join("physics.bin").exists() {
+        return;
+    }
+    let (raw_p, raw_g, raw_s) = load(&dir);
+    let (p, g, s) = (convert::physics(&raw_p), convert::graphics(&raw_g), convert::static_info(&raw_s));
+    if s.car_model != "amr_v8_vantage_gt3" {
+        return; // a different dump was recorded locally
+    }
+    assert_eq!((s.track.as_str(), s.sector_count, s.max_rpm), ("monza", 3, 7300));
+    let car = g.car_position.unwrap();
+    assert!((car.x + 340.48).abs() < 0.01 && (car.z - 333.08).abs() < 0.01, "{car:?}");
+    assert_eq!(g.track_grip(), pb::TrackGrip::Fast);
+    assert_eq!(g.rain_intensity(), pb::RainIntensity::None);
+    assert!(g.in_pit_lane && !g.in_pit && g.is_valid_lap);
+    assert!((p.air_temp - 21.97).abs() < 0.01);
+}
+
+#[test]
 fn real_dump_is_plausible_if_present() {
     let dir = data("real");
     if !dir.join("physics.bin").exists() {
@@ -110,5 +132,13 @@ fn real_dump_is_plausible_if_present() {
         assert!((10.0..50.0).contains(&v), "pressure {v}");
     }
     assert!(g.position >= 0 && g.position < 100);
+    // Fields added for lap recording.
+    assert!(s.sector_count >= 1 && s.sector_count <= 10, "sectors {}", s.sector_count);
+    let car = g.car_position.expect("player car found via carID/playerCarID");
+    assert!(car.x.abs() < 5000.0 && car.z.abs() < 5000.0 && (car.x != 0.0 || car.z != 0.0), "{car:?}");
+    assert_ne!(g.track_grip(), pb::TrackGrip::Unspecified);
+    assert_ne!(g.rain_intensity(), pb::RainIntensity::Unspecified);
+    assert!((-20.0..60.0).contains(&p.air_temp) && (-20.0..80.0).contains(&p.road_temp));
+    assert!((-1.0..=1.0).contains(&p.steer_angle));
     assert!((0.0..=1.0).contains(&g.normalized_car_position));
 }

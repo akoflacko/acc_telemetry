@@ -29,4 +29,22 @@ pub struct Args {
     /// static.bin) into this directory once the game is live, for tests.
     #[arg(long, value_name = "DIR")]
     pub dump: Option<PathBuf>,
+
+    /// Log every live sample to FILE (session log, zstd + protobuf) for
+    /// tests and offline analysis.
+    #[arg(long, value_name = "FILE")]
+    pub record_session: Option<PathBuf>,
+
+    /// Save finished laps into this `SQLite` database (the desktop app's
+    /// format). Without it the bridge records nothing.
+    #[arg(long, value_name = "FILE")]
+    pub db: Option<PathBuf>,
+
+    /// Polling and recording rate, Hz.
+    #[arg(long, default_value_t = 100, value_parser = clap::value_parser!(u32).range(10..=500))]
+    pub rate: u32,
+
+    /// Do not print the QR code for the phone.
+    #[arg(long)]
+    pub no_qr: bool,
 }

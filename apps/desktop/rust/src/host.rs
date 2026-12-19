@@ -30,7 +30,7 @@ pub struct Host {
 struct State {
     engine: Option<Engine>,
     forwarders: Vec<JoinHandle<()>>,
-    store: Option<Store>,
+    store: Option<Arc<Mutex<Store>>>,
 }
 
 static HOST: OnceLock<Host> = OnceLock::new();
@@ -102,7 +102,7 @@ impl Host {
     /// When the file cannot be opened or migrated.
     pub fn open_store(&self, path: &str) -> anyhow::Result<()> {
         let store = Store::open(std::path::Path::new(path)).with_context(|| format!("open {path}"))?;
-        self.lock().store = Some(store);
+        self.lock().store = Some(Arc::new(Mutex::new(store)));
         Ok(())
     }
 
@@ -114,6 +114,7 @@ impl Host {
         let state = self.lock();
         let mut settings = EngineSettings { ws_port: acc_core::engine::DEFAULT_WS_PORT, mock: false };
         if let Some(store) = &state.store {
+            let store = store.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
             if let Some(port) = store.setting(KEY_WS_PORT)?.and_then(|p| p.parse().ok()) {
                 settings.ws_port = port;
             }
@@ -131,6 +132,7 @@ impl Host {
     pub fn save_settings(&self, settings: &EngineSettings) -> anyhow::Result<()> {
         let state = self.lock();
         let store = state.store.as_ref().context("database is not open")?;
+        let store = store.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         store.set_setting(KEY_WS_PORT, &settings.ws_port.to_string())?;
         store.set_setting(KEY_MOCK, if settings.mock { "true" } else { "false" })?;
         Ok(())
@@ -142,7 +144,8 @@ impl Host {
     /// When the engine cannot start; the status then carries the error.
     pub fn start(&self, settings: &EngineSettings) -> anyhow::Result<()> {
         self.stop();
-        let config = EngineConfig { port: settings.ws_port, mock: settings.mock, ..EngineConfig::default() };
+        let store = self.lock().store.clone();
+        let config = EngineConfig { port: settings.ws_port, mock: settings.mock, store, ..EngineConfig::default() };
         let engine = match self.runtime.block_on(Engine::start(config)) {
             Ok(engine) => engine,
             Err(e) => {

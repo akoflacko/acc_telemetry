@@ -6,11 +6,16 @@
 //! polling loop on the current tokio runtime and returns a handle that exposes
 //! the state as `watch`/`broadcast` channels:
 //! * [`Engine::status`]: bridge state, ACC status, connected phones, port;
-//! * [`Engine::frames`]: every frame the pump produces (the same ones phones get).
+//! * [`Engine::frames`]: every frame the pump produces (the same ones phones get);
+//! * [`Engine::events`]: recorder events (session started, lap saved).
+//!
+//! The polling loop ticks at the recording rate (100 Hz by default). Every
+//! live tick feeds the lap [`Recorder`]; finished laps are written to the
+//! [`Store`] by a writer thread so that database work never delays polling.
 
 use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, mpsc};
 use std::time::Duration;
 
 use anyhow::Context as _;
@@ -20,10 +25,13 @@ use tokio::task::JoinHandle;
 use tokio::time::{Instant, MissedTickBehavior};
 
 use crate::pb::{self, frame::Payload};
-use crate::pump::{PHYSICS_HZ, Pump};
+use crate::pump::{DEFAULT_TICK_HZ, Pump};
+use crate::recorder::{LapFlags, Recorder, RecorderEvent};
 use crate::server::{self, Hub};
+use crate::session_log::SessionLogWriter;
 use crate::shm::RawPages;
 use crate::source::{LiveSource, MockSource, Source};
+use crate::store::{SessionSource, Store};
 
 /// Default WebSocket port for phones.
 pub const DEFAULT_WS_PORT: u16 = 9100;
@@ -41,6 +49,12 @@ pub struct EngineConfig {
     pub json: bool,
     /// Write raw shared memory pages here once the game is live.
     pub dump_dir: Option<PathBuf>,
+    /// Polling and recording rate, Hz.
+    pub record_rate_hz: u32,
+    /// Where finished laps are saved; `None` disables lap recording.
+    pub store: Option<Arc<Mutex<Store>>>,
+    /// Log every live sample to this session log file.
+    pub session_log: Option<PathBuf>,
 }
 
 impl Default for EngineConfig {
@@ -51,8 +65,22 @@ impl Default for EngineConfig {
             mock: false,
             json: false,
             dump_dir: None,
+            record_rate_hz: DEFAULT_TICK_HZ,
+            store: None,
+            session_log: None,
         }
     }
+}
+
+/// Recording events for the UI.
+#[derive(Debug, Clone, PartialEq)]
+pub enum EngineEvent {
+    /// A new session started (track, car, session type or index changed).
+    SessionStarted { session_id: i64, track: String, car_model: String },
+    /// A lap was saved.
+    LapSaved { lap_id: i64, lap_number: i32, lap_time_ms: Option<i32>, flags: LapFlags, is_best: bool },
+    /// Saving failed.
+    StoreError(String),
 }
 
 /// Everything a UI needs to show the connection state.
@@ -73,6 +101,7 @@ pub struct EngineStatus {
 pub struct Engine {
     status: watch::Receiver<EngineStatus>,
     frames: broadcast::Sender<Arc<pb::Frame>>,
+    events: broadcast::Sender<EngineEvent>,
     stop: watch::Sender<bool>,
     tasks: Vec<JoinHandle<()>>,
 }
@@ -106,6 +135,7 @@ impl Engine {
         let hub = Hub::new();
         let (stop, stop_rx) = watch::channel(false);
         let (frames, _) = broadcast::channel(FRAME_CAPACITY);
+        let (events, _) = broadcast::channel(64);
         let initial = EngineStatus {
             bridge: pb::BridgeStatus {
                 state: pb::BridgeState::Unspecified.into(),
@@ -122,8 +152,9 @@ impl Engine {
 
         let server = tokio::spawn(server::serve(listener, hub.clone(), stop_rx.clone()));
         let clients = tokio::spawn(track_clients(hub.client_count(), status_tx.clone(), stop_rx.clone()));
-        let poller = tokio::spawn(poll(source, hub, frames.clone(), status_tx, config, stop_rx));
-        Self { status, frames, stop, tasks: vec![server, clients, poller] }
+        let poller =
+            tokio::spawn(poll(source, hub, frames.clone(), events.clone(), status_tx, config, stop_rx));
+        Self { status, frames, events, stop, tasks: vec![server, clients, poller] }
     }
 
     /// Status changes; the current value is available right away.
@@ -136,6 +167,12 @@ impl Engine {
     #[must_use]
     pub fn frames(&self) -> broadcast::Receiver<Arc<pb::Frame>> {
         self.frames.subscribe()
+    }
+
+    /// Recorder events.
+    #[must_use]
+    pub fn events(&self) -> broadcast::Receiver<EngineEvent> {
+        self.events.subscribe()
     }
 
     /// Stops polling, closes phone connections and waits (≤ 1 s) for the tasks.
@@ -171,17 +208,32 @@ async fn track_clients(
     }
 }
 
-/// Ticks the pump at 30 Hz until stopped.
+/// Ticks the pump at the recording rate until stopped.
 async fn poll(
     source: Box<dyn Source>,
     hub: Hub,
     frames: broadcast::Sender<Arc<pb::Frame>>,
+    events: broadcast::Sender<EngineEvent>,
     status: watch::Sender<EngineStatus>,
     config: EngineConfig,
     mut stop: watch::Receiver<bool>,
 ) {
-    let mut pump = Pump::new(source, std::time::Instant::now(), config.dump_dir.is_some());
-    let mut interval = tokio::time::interval_at(Instant::now(), Duration::from_secs(1) / PHYSICS_HZ);
+    let rate = config.record_rate_hz.clamp(10, 500);
+    let session_source = if source.is_mock() { SessionSource::Mock } else { SessionSource::Live };
+    let mut pump = Pump::with_tick_rate(source, std::time::Instant::now(), config.dump_dir.is_some(), rate);
+    let mut recorder = Recorder::new(rate);
+    let writer = config.store.clone().map(|store| LapWriter::spawn(store, session_source, events));
+    let mut log = config.session_log.as_deref().and_then(|path| match SessionLogWriter::create(path) {
+        Ok(log) => {
+            tracing::info!("recording the session to {}", path.display());
+            Some(log)
+        }
+        Err(e) => {
+            tracing::error!("cannot create {}: {e}", path.display());
+            None
+        }
+    });
+    let mut interval = tokio::time::interval_at(Instant::now(), Duration::from_secs(1) / rate);
     interval.set_missed_tick_behavior(MissedTickBehavior::Skip);
     loop {
         tokio::select! {
@@ -189,6 +241,24 @@ async fn poll(
             _ = stop.wait_for(|s| *s) => break,
         }
         let out = pump.tick(std::time::Instant::now());
+        for frame in &out.frames {
+            if let Some(Payload::StaticInfo(s)) = &frame.payload {
+                recorder.on_static(s);
+                if let Some(log) = &mut log {
+                    log_io(log.statics(s));
+                }
+            }
+        }
+        if let Some((p, g)) = &out.sample {
+            if let Some(log) = &mut log {
+                log_io(log.sample(p, g));
+            }
+            if let Some(writer) = &writer {
+                for event in recorder.push(p, g) {
+                    writer.send(event);
+                }
+            }
+        }
         for frame in out.frames {
             if config.json {
                 log_json(&frame);
@@ -210,6 +280,81 @@ async fn poll(
                 Err(e) => tracing::error!("dump failed: {e:#}"),
             }
         }
+    }
+    if let Some(writer) = &writer {
+        for event in recorder.flush() {
+            writer.send(event);
+        }
+    }
+    if let Some(log) = &mut log {
+        log_io(log.flush());
+    }
+}
+
+fn log_io(result: std::io::Result<()>) {
+    if let Err(e) = result {
+        tracing::warn!("session log: {e}");
+    }
+}
+
+/// Saves recorder events on its own thread, in order.
+struct LapWriter {
+    tx: mpsc::Sender<RecorderEvent>,
+}
+
+impl LapWriter {
+    fn spawn(
+        store: Arc<Mutex<Store>>,
+        source: SessionSource,
+        events: broadcast::Sender<EngineEvent>,
+    ) -> Self {
+        let (tx, rx) = mpsc::channel::<RecorderEvent>();
+        std::thread::Builder::new()
+            .name("acc-lap-writer".into())
+            .spawn(move || {
+                let mut session: Option<i64> = None;
+                for event in rx {
+                    let mut store = store.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+                    let result = match event {
+                        RecorderEvent::SessionStarted(meta) => store.insert_session(&meta, source).map(|id| {
+                            session = Some(id);
+                            tracing::info!(track = %meta.track, car = %meta.car_model, "session {id} started");
+                            EngineEvent::SessionStarted { session_id: id, track: meta.track, car_model: meta.car_model }
+                        }),
+                        RecorderEvent::LapCompleted(lap) => {
+                            let Some(session_id) = session else { continue };
+                            store.insert_lap(session_id, &lap).and_then(|id| {
+                                let is_best = store.lap(id)?.is_some_and(|l| l.is_best);
+                                tracing::info!(
+                                    lap = lap.lap_number,
+                                    time_ms = ?lap.lap_time_ms,
+                                    clean = lap.flags.is_clean(),
+                                    is_best,
+                                    "lap saved"
+                                );
+                                Ok(EngineEvent::LapSaved {
+                                    lap_id: id,
+                                    lap_number: lap.lap_number,
+                                    lap_time_ms: lap.lap_time_ms,
+                                    flags: lap.flags,
+                                    is_best,
+                                })
+                            })
+                        }
+                    };
+                    let event = result.unwrap_or_else(|e| {
+                        tracing::error!("cannot save: {e}");
+                        EngineEvent::StoreError(e.to_string())
+                    });
+                    let _ = events.send(event);
+                }
+            })
+            .expect("cannot spawn the lap writer thread");
+        Self { tx }
+    }
+
+    fn send(&self, event: RecorderEvent) {
+        let _ = self.tx.send(event);
     }
 }
 

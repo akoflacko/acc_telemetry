@@ -1,5 +1,6 @@
-//! The polling state machine: reads the source at 30 Hz and decides which
-//! frames to publish. Pure and synchronous, driven by [`Pump::tick`], so it is
+//! The polling state machine: reads the source on every tick (the recording
+//! rate, 100 Hz by default) and decides which frames to publish (physics at
+//! 30 Hz, graphics at 10 Hz) and which samples to hand to the lap recorder. Pure and synchronous, driven by [`Pump::tick`], so it is
 //! tested without timers or sockets.
 
 use std::time::{Duration, Instant};
@@ -9,10 +10,12 @@ use crate::pb::{self, frame::Payload};
 use crate::shm::RawPages;
 use crate::source::Source;
 
-/// Physics rate.
+/// Physics frame rate for phones.
 pub const PHYSICS_HZ: u32 = 30;
-/// Graphics are sent on every `GRAPHICS_EVERY`-th physics tick (10 Hz).
-pub const GRAPHICS_EVERY: u64 = 3;
+/// Graphics frame rate for phones.
+pub const GRAPHICS_HZ: u32 = 10;
+/// Default tick (and recording) rate.
+pub const DEFAULT_TICK_HZ: u32 = 100;
 /// Reconnect / status repeat period while not live.
 pub const RETRY_PERIOD: Duration = Duration::from_secs(1);
 /// Live telemetry whose physics packet id does not move for this long is
@@ -26,6 +29,38 @@ pub struct TickOutput {
     /// Raw pages to write for `--dump` (set once, on the first live tick with
     /// a populated physics page).
     pub dump: Option<RawPages>,
+    /// This tick's physics and graphics, for the lap recorder (live ticks
+    /// with a populated physics page only).
+    pub sample: Option<(pb::Physics, pb::Graphics)>,
+}
+
+/// Rate limiter for one frame kind.
+#[derive(Debug, Clone, Copy)]
+struct Schedule {
+    period: Duration,
+    next: Option<Instant>,
+}
+
+impl Schedule {
+    fn new(hz: u32) -> Self {
+        Self { period: Duration::from_secs(1) / hz, next: None }
+    }
+
+    /// Whether a frame is due at `now`. `tolerance` absorbs tick jitter (half
+    /// a tick): a 30 Hz schedule driven by 33 ms ticks fires on every tick.
+    fn due(&mut self, now: Instant, tolerance: Duration) -> bool {
+        match self.next {
+            Some(next) if now + tolerance < next => false,
+            Some(next) if now < next + self.period => {
+                self.next = Some(next + self.period);
+                true
+            }
+            _ => {
+                self.next = Some(now + self.period);
+                true
+            }
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -44,7 +79,9 @@ enum Link {
 pub struct Pump<S> {
     source: S,
     link: Link,
-    tick: u64,
+    tolerance: Duration,
+    physics_schedule: Schedule,
+    graphics_schedule: Schedule,
     want_dump: bool,
     acc_status: pb::AccStatus,
     last_status: Option<pb::BridgeStatus>,
@@ -55,11 +92,19 @@ pub struct Pump<S> {
 }
 
 impl<S: Source> Pump<S> {
+    /// A pump ticked at 30 Hz (no recording).
     pub fn new(source: S, now: Instant, want_dump: bool) -> Self {
+        Self::with_tick_rate(source, now, want_dump, PHYSICS_HZ)
+    }
+
+    /// A pump that will be ticked `tick_hz` times a second.
+    pub fn with_tick_rate(source: S, now: Instant, want_dump: bool, tick_hz: u32) -> Self {
         Self {
             source,
             link: Link::Down { retry_at: now },
-            tick: 0,
+            tolerance: Duration::from_secs(1) / tick_hz.max(1) / 2,
+            physics_schedule: Schedule::new(PHYSICS_HZ),
+            graphics_schedule: Schedule::new(GRAPHICS_HZ),
             want_dump,
             acc_status: pb::AccStatus::Unspecified,
             last_status: None,
@@ -75,11 +120,9 @@ impl<S: Source> Pump<S> {
         &mut self.source
     }
 
-    /// One 30 Hz tick.
+    /// One tick.
     pub fn tick(&mut self, now: Instant) -> TickOutput {
         let mut out = TickOutput::default();
-        let tick = self.tick;
-        self.tick += 1;
 
         if let Link::Down { retry_at } = self.link {
             if now < retry_at {
@@ -100,53 +143,58 @@ impl<S: Source> Pump<S> {
             }
         }
 
-        // Graphics decide whether we are live: 10 Hz, and right after connecting.
-        if self.link == Link::NotLive || tick % GRAPHICS_EVERY == 0 {
-            let Some(raw_graphics) = self.source.graphics() else {
-                self.drop_link(now);
-                return out;
-            };
-            let graphics = convert::graphics(&raw_graphics);
-            self.acc_status = graphics.status();
-            if graphics.status() == pb::AccStatus::Live {
-                if self.link != Link::Live {
-                    tracing::info!("ACC is live");
-                    self.link = Link::Live;
-                    self.session_key = None; // force a fresh StaticInfo
-                    self.last_packet = None;
-                }
-                self.status(&mut out, now, pb::BridgeState::Live, String::new());
-                self.check_static(&mut out, (graphics.session, graphics.session_index));
-                out.frames.push(frame(Payload::Graphics(graphics)));
-            } else {
-                // Menu, replay or pause: report, release the mapping and look
-                // again in a second (the game may also be about to exit).
-                if self.link == Link::Live {
-                    tracing::info!("ACC is not live ({:?})", graphics.status());
-                }
-                self.status(&mut out, now, pb::BridgeState::NotLive, String::new());
-                self.drop_link(now);
-                return out;
+        // Graphics decide whether we are live; read on every tick (they also
+        // carry the lap position the recorder needs).
+        let Some(raw_graphics) = self.source.graphics() else {
+            self.drop_link(now);
+            return out;
+        };
+        let graphics = convert::graphics(&raw_graphics);
+        self.acc_status = graphics.status();
+        if graphics.status() != pb::AccStatus::Live {
+            // Menu, replay or pause: report, release the mapping and look
+            // again in a second (the game may also be about to exit).
+            if self.link == Link::Live {
+                tracing::info!("ACC is not live ({:?})", graphics.status());
             }
+            self.status(&mut out, now, pb::BridgeState::NotLive, String::new());
+            self.drop_link(now);
+            return out;
+        }
+        if self.link != Link::Live {
+            tracing::info!("ACC is live");
+            self.link = Link::Live;
+            self.session_key = None; // force a fresh StaticInfo
+            self.last_packet = None;
+            self.graphics_schedule.next = None;
+            self.physics_schedule.next = None;
+        }
+        if self.graphics_schedule.due(now, self.tolerance) {
+            self.status(&mut out, now, pb::BridgeState::Live, String::new());
+            self.check_static(&mut out, (graphics.session, graphics.session_index));
+            out.frames.push(frame(Payload::Graphics(graphics)));
         }
 
-        if self.link == Link::Live {
-            let Some(raw_physics) = self.source.physics() else {
-                self.drop_link(now);
-                return out;
-            };
-            let physics = convert::physics(&raw_physics);
-            // ACC reports LIVE a few seconds before it fills the physics page; until
-            // then everything but the packet id is zero and a dump would be useless.
-            let populated = { raw_physics.wheelsPressure }.iter().all(|&p| p > 0.0);
-            if self.stalled(physics.packet_id, now) {
-                tracing::warn!("telemetry stalled, reopening shared memory");
-                self.status(&mut out, now, pb::BridgeState::NotLive, "telemetry stalled".into());
-                self.drop_link(now);
-                return out;
-            }
+        let Some(raw_physics) = self.source.physics() else {
+            self.drop_link(now);
+            return out;
+        };
+        let physics = convert::physics(&raw_physics);
+        // ACC reports LIVE a few seconds before it fills the physics page; until
+        // then everything but the packet id is zero: useless for a dump or a lap.
+        let populated = { raw_physics.wheelsPressure }.iter().all(|&p| p > 0.0);
+        if self.stalled(physics.packet_id, now) {
+            tracing::warn!("telemetry stalled, reopening shared memory");
+            self.status(&mut out, now, pb::BridgeState::NotLive, "telemetry stalled".into());
+            self.drop_link(now);
+            return out;
+        }
+        if self.physics_schedule.due(now, self.tolerance) {
             out.frames.push(frame(Payload::Physics(physics)));
-            if self.want_dump && populated {
+        }
+        if populated {
+            out.sample = Some((physics, graphics));
+            if self.want_dump {
                 out.dump = self.source.raw();
                 self.want_dump = out.dump.is_none();
             }
@@ -389,11 +437,32 @@ mod tests {
         let Some(Payload::Status(s)) = &out.frames[0].payload else { unreachable!() };
         assert!(s.mock);
         assert_eq!(s.acc_status(), pb::AccStatus::Live);
+        let mut physics = 0;
         for i in 1..100 {
             pump.source_mut().step(TICK);
             let out = pump.tick(t0 + TICK * i);
             assert!(out.dump.is_none());
-            assert!(kinds(&out.frames).contains(&"physics"));
+            assert!(out.sample.is_some(), "every live tick yields a sample");
+            physics += usize::from(kinds(&out.frames).contains(&"physics"));
         }
+        // 33 ms ticks are 30.3 Hz: the 30 Hz schedule skips one now and then.
+        assert!((96..=99).contains(&physics), "{physics}");
+    }
+
+    #[test]
+    fn hundred_hz_ticks_give_30_hz_physics_and_10_hz_graphics() {
+        let t0 = Instant::now();
+        let mut pump = Pump::with_tick_rate(MockSource::manual(), t0, false, 100);
+        let (mut physics, mut graphics, mut samples) = (0, 0, 0);
+        for i in 0..1000 {
+            pump.source_mut().step(Duration::from_millis(10));
+            let out = pump.tick(t0 + Duration::from_millis(10) * i);
+            physics += kinds(&out.frames).iter().filter(|k| **k == "physics").count();
+            graphics += kinds(&out.frames).iter().filter(|k| **k == "graphics").count();
+            samples += usize::from(out.sample.is_some());
+        }
+        assert_eq!(samples, 1000);
+        assert!((299..=301).contains(&physics), "{physics}");
+        assert!((99..=101).contains(&graphics), "{graphics}");
     }
 }

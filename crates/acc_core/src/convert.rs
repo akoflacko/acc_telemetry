@@ -62,6 +62,48 @@ pub fn flag(raw: i32) -> pb::FlagType {
     }
 }
 
+/// `ACC_TRACK_GRIP_STATUS` (0..=6) -> [`pb::TrackGrip`].
+#[must_use]
+pub fn track_grip(raw: i32) -> pb::TrackGrip {
+    use pb::TrackGrip as G;
+    match raw {
+        0 => G::Green,
+        1 => G::Fast,
+        2 => G::Optimum,
+        3 => G::Greasy,
+        4 => G::Damp,
+        5 => G::Wet,
+        6 => G::Flooded,
+        _ => G::Unspecified,
+    }
+}
+
+/// `ACC_RAIN_INTENSITY` (0..=5) -> [`pb::RainIntensity`].
+#[must_use]
+pub fn rain_intensity(raw: i32) -> pb::RainIntensity {
+    use pb::RainIntensity as R;
+    match raw {
+        0 => R::None,
+        1 => R::Drizzle,
+        2 => R::Light,
+        3 => R::Medium,
+        4 => R::Heavy,
+        5 => R::Thunderstorm,
+        _ => R::Unspecified,
+    }
+}
+
+/// World position of the player car: `carCoordinates[i]` where
+/// `carID[i] == playerCarID` (among the first `activeCars` entries).
+/// `None` when the player car is not in the list.
+#[must_use]
+pub fn player_position(g: &SPageFileGraphic) -> Option<[f32; 3]> {
+    let SPageFileGraphic { carID, carCoordinates, playerCarID, activeCars, .. } = *g;
+    let active = usize::try_from(activeCars).unwrap_or(0).clamp(1, carID.len());
+    let index = carID[..active].iter().position(|&id| id == playerCarID)?;
+    Some(carCoordinates[index].map(finite))
+}
+
 /// A NUL-terminated UTF-16 `wchar_t[N]` -> `String` (invalid code units are
 /// replaced with U+FFFD).
 #[must_use]
@@ -108,6 +150,10 @@ pub fn physics(p: &SPageFilePhysics) -> pb::Physics {
         brakeTemp,
         tc,
         abs,
+        steerAngle,
+        accG,
+        airTemp,
+        roadTemp,
         ..
     } = *p;
     pb::Physics {
@@ -123,6 +169,10 @@ pub fn physics(p: &SPageFilePhysics) -> pb::Physics {
         brake_temp: Some(wheels(brakeTemp)),
         tc_active: finite(tc),
         abs_active: finite(abs),
+        steer_angle: finite(steerAngle).clamp(-1.0, 1.0),
+        acc_g: Some(pb::Vector3 { x: finite(accG[0]), y: finite(accG[1]), z: finite(accG[2]) }),
+        air_temp: finite(airTemp),
+        road_temp: finite(roadTemp),
     }
 }
 
@@ -146,8 +196,18 @@ pub fn graphics(g: &SPageFileGraphic) -> pb::Graphics {
         ABS,
         normalizedCarPosition,
         sessionIndex,
+        isValidLap,
+        currentSectorIndex,
+        isInPit,
+        isInPitLane,
+        trackGripStatus,
+        rainIntensity,
+        lastSectorTime,
+        sessionTimeLeft,
+        Clock,
         ..
     } = *g;
+    let car_position = player_position(g).map(|[x, y, z]| pb::Vector3 { x, y, z });
     pb::Graphics {
         packet_id: packetId,
         status: acc_status(status).into(),
@@ -165,19 +225,34 @@ pub fn graphics(g: &SPageFileGraphic) -> pb::Graphics {
         normalized_car_position: finite(normalizedCarPosition).clamp(0.0, 1.0),
         session_index: sessionIndex,
         delta_positive: isDeltaPositive != 0,
+        is_valid_lap: isValidLap != 0,
+        current_sector: currentSectorIndex.max(0),
+        in_pit: isInPit != 0,
+        in_pit_lane: isInPitLane != 0,
+        track_grip: track_grip(trackGripStatus).into(),
+        rain_intensity: rain_intensity(rainIntensity).into(),
+        car_position,
+        last_sector_ms: lastSectorTime.max(0),
+        session_time_left_ms: if sessionTimeLeft.is_finite() {
+            f64::from(sessionTimeLeft).clamp(-1.0, f64::from(i32::MAX)) as i32
+        } else {
+            -1
+        },
+        clock_s: finite(Clock),
     }
 }
 
 /// `SPageFileStatic` -> [`pb::StaticInfo`].
 #[must_use]
 pub fn static_info(s: &SPageFileStatic) -> pb::StaticInfo {
-    let SPageFileStatic { smVersion, carModel, track, maxRpm, maxFuel, .. } = *s;
+    let SPageFileStatic { smVersion, carModel, track, maxRpm, maxFuel, sectorCount, .. } = *s;
     pb::StaticInfo {
         sm_version: wide_str(&smVersion),
         car_model: wide_str(&carModel),
         track: wide_str(&track),
         max_rpm: maxRpm,
         max_fuel: finite(maxFuel),
+        sector_count: sectorCount.max(0),
     }
 }
 

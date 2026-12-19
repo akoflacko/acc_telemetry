@@ -6,6 +6,9 @@ use anyhow::Context as _;
 use clap::Parser as _;
 use tracing_subscriber::EnvFilter;
 
+use std::sync::{Arc, Mutex};
+
+use acc_core::store::Store;
 use acc_core::{Engine, EngineConfig};
 use cli::Args;
 
@@ -30,6 +33,14 @@ async fn run(args: Args) -> anyhow::Result<()> {
         mock: args.mock,
         json: args.json,
         dump_dir: args.dump.clone(),
+        record_rate_hz: args.rate,
+        store: match &args.db {
+            Some(path) => Some(Arc::new(Mutex::new(
+                Store::open(path).with_context(|| format!("open {}", path.display()))?,
+            ))),
+            None => None,
+        },
+        session_log: args.record_session.clone(),
     };
     let engine = Engine::start(config).await?;
 
@@ -46,6 +57,12 @@ async fn run(args: Args) -> anyhow::Result<()> {
         let port = status.listen.port();
         tracing::info!("connect the phone to  {ip}:{port}  (ws://{ip}:{port}/)");
     }
+    if let Some(ip) = status.local_ips.first()
+        && !args.no_qr
+    {
+        let url = format!("ws://{ip}:{}/", status.listen.port());
+        println!("\nScan with the phone app to connect ({url}):\n{}", qr(&url));
+    }
     if !args.mock && !cfg!(windows) {
         tracing::warn!("ACC shared memory exists only on Windows; run with --mock on this OS");
     }
@@ -54,4 +71,16 @@ async fn run(args: Args) -> anyhow::Result<()> {
     tracing::info!("shutting down");
     engine.stop().await;
     Ok(())
+}
+
+/// The URL as a QR code drawn with Unicode half blocks (two rows per line).
+fn qr(text: &str) -> String {
+    match qrcode::QrCode::new(text) {
+        Ok(code) => code
+            .render::<qrcode::render::unicode::Dense1x2>()
+            .dark_color(qrcode::render::unicode::Dense1x2::Light)
+            .light_color(qrcode::render::unicode::Dense1x2::Dark)
+            .build(),
+        Err(e) => format!("(no QR code: {e})"),
+    }
 }

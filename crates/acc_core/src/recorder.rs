@@ -1,0 +1,358 @@
+//! Lap recorder: turns the stream of live samples into laps.
+//!
+//! * Every live tick (100 Hz by default) appends one sample to the current
+//!   lap buffer.
+//! * A lap closes when `completedLaps` grows. Its time is `iLastTime`, which
+//!   ACC may publish a few frames after the counter: the closed lap waits
+//!   (up to [`LAST_TIME_WAIT`]) for a new `iLastTime`, then falls back to the
+//!   last `iCurrentTime` seen.
+//! * Flags: out lap (started in the pit lane), in lap (ended in the pit lane),
+//!   pit (stopped in the box), invalid (`isValidLap` dropped), incomplete
+//!   (recording started mid-lap, or the position jumped).
+//! * A new session (track, car, session type or index changes, or the lap
+//!   counter goes back) drops the unfinished lap and starts a new session.
+
+use std::time::Duration;
+
+use crate::pb::{self, lap};
+
+/// How long a closed lap waits for ACC to publish its `iLastTime`.
+pub const LAST_TIME_WAIT: Duration = Duration::from_secs(2);
+/// A lap counts as started at the line when its first sample is this early.
+pub const START_GRACE_MS: i32 = 1500;
+/// Validity flags in the first moments of a lap may still belong to the
+/// previous lap.
+pub const VALIDITY_GRACE_MS: i32 = 300;
+/// A position jump larger than this (fraction of a lap) means a teleport
+/// (back to the pits, restart): the lap is incomplete.
+pub const MAX_POSITION_GAP: f32 = 0.05;
+
+/// The session a lap belongs to.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SessionMeta {
+    pub track: String,
+    pub car_model: String,
+    pub session_type: pb::SessionType,
+    pub session_index: i32,
+    pub sector_count: i32,
+}
+
+/// Classification of a lap.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[allow(clippy::struct_excessive_bools)]
+pub struct LapFlags {
+    /// `isValidLap` never dropped.
+    pub valid: bool,
+    /// Recorded from line to line without jumps.
+    pub complete: bool,
+    /// Started in the pit lane.
+    pub out_lap: bool,
+    /// Ended in the pit lane.
+    pub in_lap: bool,
+    /// Stopped in the pit box during the lap.
+    pub pit: bool,
+}
+
+impl LapFlags {
+    /// Whether the lap may be a best lap / theoretical best contributor.
+    #[must_use]
+    pub fn is_clean(self) -> bool {
+        self.valid && self.complete && !self.out_lap && !self.in_lap && !self.pit
+    }
+}
+
+/// A finished lap.
+#[derive(Debug, Clone, PartialEq)]
+pub struct RecordedLap {
+    /// 1-based lap number in the session (`completedLaps` after the lap).
+    pub lap_number: i32,
+    /// `iLastTime`, ms; `None` when ACC published none (e.g. aborted lap).
+    pub lap_time_ms: Option<i32>,
+    /// ms per sector; empty when the sectors were not all seen.
+    pub sector_ms: Vec<i32>,
+    pub flags: LapFlags,
+    pub conditions: lap::LapConditions,
+    pub samples: lap::LapSamples,
+    /// Distance driven along the X/Z path, m.
+    pub track_length_m: f32,
+}
+
+/// What the recorder reports.
+#[derive(Debug, Clone, PartialEq)]
+pub enum RecorderEvent {
+    SessionStarted(SessionMeta),
+    LapCompleted(Box<RecordedLap>),
+}
+
+#[derive(Debug, Default)]
+#[allow(clippy::struct_excessive_bools)]
+struct LapBuffer {
+    samples: lap::LapSamples,
+    started_at_line: bool,
+    started_in_pit_lane: bool,
+    ended_in_pit_lane: bool,
+    pit: bool,
+    invalid: bool,
+    jumped: bool,
+    last_pos: Option<f32>,
+    last_sector: i32,
+    sector_starts: Vec<i32>,
+    last_t_ms: i32,
+    conditions: lap::LapConditions,
+}
+
+#[derive(Debug)]
+struct PendingLap {
+    lap: RecordedLap,
+    /// `iLastTime` before the lap closed.
+    previous_last_ms: i32,
+    /// Fallback lap time: the last `iCurrentTime` of the lap.
+    fallback_ms: i32,
+    waited: u32,
+}
+
+/// See the module docs.
+#[derive(Debug)]
+pub struct Recorder {
+    sample_rate_hz: u32,
+    statics: Option<pb::StaticInfo>,
+    session: Option<SessionMeta>,
+    completed: Option<i32>,
+    last_lap_ms: i32,
+    buffer: Option<LapBuffer>,
+    pending: Option<PendingLap>,
+}
+
+impl Recorder {
+    #[must_use]
+    pub fn new(sample_rate_hz: u32) -> Self {
+        Self {
+            sample_rate_hz: sample_rate_hz.max(1),
+            statics: None,
+            session: None,
+            completed: None,
+            last_lap_ms: 0,
+            buffer: None,
+            pending: None,
+        }
+    }
+
+    /// Static info of the session (car, track); samples before it are ignored.
+    pub fn on_static(&mut self, statics: &pb::StaticInfo) {
+        self.statics = Some(statics.clone());
+    }
+
+    /// Feeds one live sample.
+    pub fn push(&mut self, physics: &pb::Physics, graphics: &pb::Graphics) -> Vec<RecorderEvent> {
+        let mut events = Vec::new();
+        let Some(statics) = &self.statics else { return events };
+        let meta = SessionMeta {
+            track: statics.track.clone(),
+            car_model: statics.car_model.clone(),
+            session_type: graphics.session(),
+            session_index: graphics.session_index,
+            sector_count: statics.sector_count,
+        };
+        let restarted = self.completed.is_some_and(|c| graphics.completed_laps < c);
+        if self.session.as_ref() != Some(&meta) || restarted {
+            self.finish_pending(&mut events, None);
+            self.buffer = None;
+            self.completed = None;
+            self.session = Some(meta.clone());
+            events.push(RecorderEvent::SessionStarted(meta));
+        }
+
+        // A closed lap waiting for its iLastTime.
+        if self.pending.is_some() {
+            let fresh = (graphics.last_lap_ms > 0
+                && self.pending.as_ref().is_some_and(|p| graphics.last_lap_ms != p.previous_last_ms))
+            .then_some(graphics.last_lap_ms);
+            let timed_out = self.pending.as_ref().is_some_and(|p| {
+                Duration::from_secs(u64::from(p.waited)) / self.sample_rate_hz >= LAST_TIME_WAIT
+            });
+            if fresh.is_some() || timed_out {
+                self.finish_pending(&mut events, fresh);
+            } else if let Some(p) = &mut self.pending {
+                p.waited += 1;
+            }
+        }
+
+        match self.completed {
+            Some(c) if graphics.completed_laps > c => {
+                if let Some(buffer) = self.buffer.take() {
+                    self.close(buffer, graphics.completed_laps, &mut events);
+                }
+                self.buffer = Some(self.start_buffer(graphics));
+            }
+            None => self.buffer = Some(self.start_buffer(graphics)),
+            _ => {}
+        }
+        self.completed = Some(graphics.completed_laps);
+        if graphics.last_lap_ms > 0 && self.pending.is_none() {
+            self.last_lap_ms = graphics.last_lap_ms;
+        }
+        if let Some(buffer) = &mut self.buffer {
+            append(buffer, physics, graphics);
+        }
+        events
+    }
+
+    fn start_buffer(&self, g: &pb::Graphics) -> LapBuffer {
+        LapBuffer {
+            samples: lap::LapSamples { sample_rate_hz: self.sample_rate_hz, ..Default::default() },
+            started_at_line: g.current_lap_ms < START_GRACE_MS,
+            started_in_pit_lane: g.in_pit_lane,
+            last_sector: g.current_sector,
+            ..LapBuffer::default()
+        }
+    }
+
+    fn close(&mut self, buffer: LapBuffer, lap_number: i32, events: &mut Vec<RecorderEvent>) {
+        // A lap still pending when the next one closes (very short lap): finish it.
+        self.finish_pending(events, None);
+        let flags = LapFlags {
+            valid: !buffer.invalid,
+            complete: buffer.started_at_line && !buffer.jumped && buffer.samples.t_ms.len() > 1,
+            out_lap: buffer.started_in_pit_lane,
+            in_lap: buffer.ended_in_pit_lane,
+            pit: buffer.pit,
+        };
+        let track_length_m = path_length(&buffer.samples);
+        let lap = RecordedLap {
+            lap_number,
+            lap_time_ms: None,
+            sector_ms: buffer.sector_starts.clone(), // boundaries for now, turned into times on finish
+            flags,
+            conditions: buffer.conditions,
+            samples: buffer.samples,
+            track_length_m,
+        };
+        self.pending = Some(PendingLap {
+            lap,
+            previous_last_ms: self.last_lap_ms,
+            fallback_ms: buffer.last_t_ms,
+            waited: 0,
+        });
+    }
+
+    fn finish_pending(&mut self, events: &mut Vec<RecorderEvent>, lap_time_ms: Option<i32>) {
+        let Some(pending) = self.pending.take() else { return };
+        let mut lap = pending.lap;
+        let time = lap_time_ms.or((pending.fallback_ms > 0).then_some(pending.fallback_ms));
+        if let Some(t) = lap_time_ms {
+            self.last_lap_ms = t;
+        }
+        lap.lap_time_ms = time;
+        let sector_count = self.session.as_ref().map_or(0, |s| s.sector_count);
+        lap.sector_ms = sector_times(&lap.sector_ms, time, sector_count);
+        events.push(RecorderEvent::LapCompleted(Box::new(lap)));
+    }
+
+    /// Ends the session: an unfinished lap is dropped, a pending one is
+    /// reported with its fallback time.
+    pub fn flush(&mut self) -> Vec<RecorderEvent> {
+        let mut events = Vec::new();
+        self.finish_pending(&mut events, None);
+        self.buffer = None;
+        events
+    }
+}
+
+fn append(b: &mut LapBuffer, p: &pb::Physics, g: &pb::Graphics) {
+    let s = &mut b.samples;
+    let t = g.current_lap_ms;
+    let pos = g.normalized_car_position;
+    if let Some(last) = b.last_pos {
+        let mut d = (pos - last).abs();
+        if d > 0.5 {
+            d = 1.0 - d; // the finish line wrap
+        }
+        if d > MAX_POSITION_GAP {
+            b.jumped = true;
+        }
+    }
+    b.last_pos = Some(pos);
+    if g.current_sector != b.last_sector {
+        if g.current_sector == b.last_sector + 1 {
+            b.sector_starts.push(t);
+        }
+        b.last_sector = g.current_sector;
+    }
+    if t >= VALIDITY_GRACE_MS && !g.is_valid_lap {
+        b.invalid = true;
+    }
+    b.pit |= g.in_pit;
+    b.ended_in_pit_lane = g.in_pit_lane;
+    b.last_t_ms = t;
+    let position = g.car_position.unwrap_or_default();
+    let acc = p.acc_g.unwrap_or_default();
+    let pressure = p.tyre_pressure.unwrap_or_default();
+    let temp = p.tyre_core_temp.unwrap_or_default();
+    s.t_ms.push(t);
+    s.pos.push(pos);
+    s.x.push(position.x);
+    s.y.push(position.y);
+    s.z.push(position.z);
+    s.speed_kmh.push(p.speed_kmh);
+    s.gas.push(p.gas);
+    s.brake.push(p.brake);
+    s.steer.push(p.steer_angle);
+    s.gear.push(p.gear);
+    s.rpm.push(p.rpm);
+    s.acc_lat.push(acc.x);
+    s.acc_long.push(acc.z);
+    s.pressure_fl.push(pressure.front_left);
+    s.pressure_fr.push(pressure.front_right);
+    s.pressure_rl.push(pressure.rear_left);
+    s.pressure_rr.push(pressure.rear_right);
+    s.tyre_temp_fl.push(temp.front_left);
+    s.tyre_temp_fr.push(temp.front_right);
+    s.tyre_temp_rl.push(temp.rear_left);
+    s.tyre_temp_rr.push(temp.rear_right);
+    s.sector.push(g.current_sector);
+    b.conditions = lap::LapConditions {
+        air_temp: p.air_temp,
+        road_temp: p.road_temp,
+        track_grip: g.track_grip,
+        rain_intensity: g.rain_intensity,
+        clock_s: g.clock_s,
+        session_time_left_ms: g.session_time_left_ms,
+        session: g.session,
+    };
+}
+
+/// Sector boundaries (lap times at which sectors 2.. started) -> sector times.
+fn sector_times(starts: &[i32], lap_time: Option<i32>, sector_count: i32) -> Vec<i32> {
+    let Some(total) = lap_time else { return Vec::new() };
+    if sector_count < 1 || starts.len() + 1 != sector_count as usize {
+        return Vec::new();
+    }
+    let mut out = Vec::with_capacity(starts.len() + 1);
+    let mut prev = 0;
+    for &start in starts.iter().chain(std::iter::once(&total)) {
+        out.push(start - prev);
+        prev = start;
+    }
+    if out.iter().any(|&t| t <= 0) { Vec::new() } else { out }
+}
+
+/// Length of the X/Z path, m.
+#[must_use]
+pub fn path_length(s: &lap::LapSamples) -> f32 {
+    s.x.windows(2)
+        .zip(s.z.windows(2))
+        .map(|(x, z)| ((x[1] - x[0]).powi(2) + (z[1] - z[0]).powi(2)).sqrt())
+        .sum()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sector_times_from_boundaries() {
+        assert_eq!(sector_times(&[30_000, 65_000], Some(100_000), 3), vec![30_000, 35_000, 35_000]);
+        assert!(sector_times(&[30_000], Some(100_000), 3).is_empty(), "a sector missed");
+        assert!(sector_times(&[30_000, 65_000], None, 3).is_empty());
+    }
+}

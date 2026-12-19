@@ -1,7 +1,10 @@
 //! Local storage: `SQLite` (rusqlite) for metadata and settings, lap samples as
 //! zstd-compressed protobuf blobs.
 
+pub mod laps;
 pub mod migrations;
+
+pub use laps::{LapFilter, LapRow, SessionRow, SessionSource};
 
 use std::path::Path;
 

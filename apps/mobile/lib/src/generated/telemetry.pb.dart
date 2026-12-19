@@ -43,7 +43,8 @@ class Frame extends $pb.GeneratedMessage {
   factory Frame.fromBuffer($core.List<$core.int> data,
           [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
       Frame()..mergeFromBuffer(data, registry);
-  factory Frame.fromJson($core.String json, [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+  factory Frame.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
       Frame()..mergeFromJson(json, registry);
 
   static const $core.Map<$core.int, Frame_Payload> _Frame_PayloadByTag = {
@@ -53,20 +54,27 @@ class Frame extends $pb.GeneratedMessage {
     4: Frame_Payload.status,
     0: Frame_Payload.notSet
   };
-  static final $pb.BuilderInfo _i = $pb.BuilderInfo(_omitMessageNames ? '' : 'Frame',
-      package: const $pb.PackageName(_omitMessageNames ? '' : 'acc.telemetry.v1'),
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'Frame',
+      package:
+          const $pb.PackageName(_omitMessageNames ? '' : 'acc.telemetry.v1'),
       createEmptyInstance: Frame.$_createMessage)
     ..oo(0, [1, 2, 3, 4])
-    ..aOM<Physics>(1, _omitFieldNames ? '' : 'physics', subBuilder: Physics.$_createMessage)
-    ..aOM<Graphics>(2, _omitFieldNames ? '' : 'graphics', subBuilder: Graphics.$_createMessage)
-    ..aOM<StaticInfo>(3, _omitFieldNames ? '' : 'staticInfo', subBuilder: StaticInfo.$_createMessage)
-    ..aOM<BridgeStatus>(4, _omitFieldNames ? '' : 'status', subBuilder: BridgeStatus.$_createMessage)
+    ..aOM<Physics>(1, _omitFieldNames ? '' : 'physics',
+        subBuilder: Physics.$_createMessage)
+    ..aOM<Graphics>(2, _omitFieldNames ? '' : 'graphics',
+        subBuilder: Graphics.$_createMessage)
+    ..aOM<StaticInfo>(3, _omitFieldNames ? '' : 'staticInfo',
+        subBuilder: StaticInfo.$_createMessage)
+    ..aOM<BridgeStatus>(4, _omitFieldNames ? '' : 'status',
+        subBuilder: BridgeStatus.$_createMessage)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
   Frame clone() => deepCopy();
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
-  Frame copyWith(void Function(Frame) updates) => super.copyWith((message) => updates(message as Frame)) as Frame;
+  Frame copyWith(void Function(Frame) updates) =>
+      super.copyWith((message) => updates(message as Frame)) as Frame;
 
   @$core.override
   $pb.BuilderInfo get info_ => _i;
@@ -78,7 +86,8 @@ class Frame extends $pb.GeneratedMessage {
   @$core.override
   Frame createEmptyInstance() => Frame._();
   @$core.pragma('dart2js:noInline')
-  static Frame getDefault() => _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<Frame>(Frame.$_createMessage);
+  static Frame getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<Frame>(Frame.$_createMessage);
   static Frame? _defaultInstance;
 
   @$pb.TagNumber(1)
@@ -137,6 +146,87 @@ class Frame extends $pb.GeneratedMessage {
   BridgeStatus ensureStatus() => $_ensure(3);
 }
 
+/// A 3D vector.
+class Vector3 extends $pb.GeneratedMessage {
+  factory Vector3({
+    $core.double? x,
+    $core.double? y,
+    $core.double? z,
+  }) {
+    final result = Vector3._();
+    if (x != null) result.x = x;
+    if (y != null) result.y = y;
+    if (z != null) result.z = z;
+    return result;
+  }
+
+  Vector3._();
+
+  factory Vector3.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      Vector3()..mergeFromBuffer(data, registry);
+  factory Vector3.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      Vector3()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'Vector3',
+      package:
+          const $pb.PackageName(_omitMessageNames ? '' : 'acc.telemetry.v1'),
+      createEmptyInstance: Vector3.$_createMessage)
+    ..aD(1, _omitFieldNames ? '' : 'x', fieldType: $pb.PbFieldType.OF)
+    ..aD(2, _omitFieldNames ? '' : 'y', fieldType: $pb.PbFieldType.OF)
+    ..aD(3, _omitFieldNames ? '' : 'z', fieldType: $pb.PbFieldType.OF)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  Vector3 clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  Vector3 copyWith(void Function(Vector3) updates) =>
+      super.copyWith((message) => updates(message as Vector3)) as Vector3;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use Vector3() / Vector3.new instead')
+  static Vector3 create() => Vector3._();
+  static $pb.GeneratedMessage $_createMessage() => Vector3._();
+  @$core.override
+  Vector3 createEmptyInstance() => Vector3._();
+  @$core.pragma('dart2js:noInline')
+  static Vector3 getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<Vector3>(Vector3.$_createMessage);
+  static Vector3? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.double get x => $_getN(0);
+  @$pb.TagNumber(1)
+  set x($core.double value) => $_setFloat(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasX() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearX() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.double get y => $_getN(1);
+  @$pb.TagNumber(2)
+  set y($core.double value) => $_setFloat(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasY() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearY() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.double get z => $_getN(2);
+  @$pb.TagNumber(3)
+  set z($core.double value) => $_setFloat(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasZ() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearZ() => $_clearField(3);
+}
+
 /// One value per wheel. Order as in the shared memory: FL, FR, RL, RR.
 class Wheels extends $pb.GeneratedMessage {
   factory Wheels({
@@ -158,11 +248,14 @@ class Wheels extends $pb.GeneratedMessage {
   factory Wheels.fromBuffer($core.List<$core.int> data,
           [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
       Wheels()..mergeFromBuffer(data, registry);
-  factory Wheels.fromJson($core.String json, [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+  factory Wheels.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
       Wheels()..mergeFromJson(json, registry);
 
-  static final $pb.BuilderInfo _i = $pb.BuilderInfo(_omitMessageNames ? '' : 'Wheels',
-      package: const $pb.PackageName(_omitMessageNames ? '' : 'acc.telemetry.v1'),
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'Wheels',
+      package:
+          const $pb.PackageName(_omitMessageNames ? '' : 'acc.telemetry.v1'),
       createEmptyInstance: Wheels.$_createMessage)
     ..aD(1, _omitFieldNames ? '' : 'frontLeft', fieldType: $pb.PbFieldType.OF)
     ..aD(2, _omitFieldNames ? '' : 'frontRight', fieldType: $pb.PbFieldType.OF)
@@ -173,7 +266,8 @@ class Wheels extends $pb.GeneratedMessage {
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
   Wheels clone() => deepCopy();
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
-  Wheels copyWith(void Function(Wheels) updates) => super.copyWith((message) => updates(message as Wheels)) as Wheels;
+  Wheels copyWith(void Function(Wheels) updates) =>
+      super.copyWith((message) => updates(message as Wheels)) as Wheels;
 
   @$core.override
   $pb.BuilderInfo get info_ => _i;
@@ -185,7 +279,8 @@ class Wheels extends $pb.GeneratedMessage {
   @$core.override
   Wheels createEmptyInstance() => Wheels._();
   @$core.pragma('dart2js:noInline')
-  static Wheels getDefault() => _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<Wheels>(Wheels.$_createMessage);
+  static Wheels getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<Wheels>(Wheels.$_createMessage);
   static Wheels? _defaultInstance;
 
   @$pb.TagNumber(1)
@@ -240,6 +335,10 @@ class Physics extends $pb.GeneratedMessage {
     Wheels? brakeTemp,
     $core.double? tcActive,
     $core.double? absActive,
+    $core.double? steerAngle,
+    Vector3? accG,
+    $core.double? airTemp,
+    $core.double? roadTemp,
   }) {
     final result = Physics._();
     if (packetId != null) result.packetId = packetId;
@@ -254,6 +353,10 @@ class Physics extends $pb.GeneratedMessage {
     if (brakeTemp != null) result.brakeTemp = brakeTemp;
     if (tcActive != null) result.tcActive = tcActive;
     if (absActive != null) result.absActive = absActive;
+    if (steerAngle != null) result.steerAngle = steerAngle;
+    if (accG != null) result.accG = accG;
+    if (airTemp != null) result.airTemp = airTemp;
+    if (roadTemp != null) result.roadTemp = roadTemp;
     return result;
   }
 
@@ -262,11 +365,14 @@ class Physics extends $pb.GeneratedMessage {
   factory Physics.fromBuffer($core.List<$core.int> data,
           [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
       Physics()..mergeFromBuffer(data, registry);
-  factory Physics.fromJson($core.String json, [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+  factory Physics.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
       Physics()..mergeFromJson(json, registry);
 
-  static final $pb.BuilderInfo _i = $pb.BuilderInfo(_omitMessageNames ? '' : 'Physics',
-      package: const $pb.PackageName(_omitMessageNames ? '' : 'acc.telemetry.v1'),
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'Physics',
+      package:
+          const $pb.PackageName(_omitMessageNames ? '' : 'acc.telemetry.v1'),
       createEmptyInstance: Physics.$_createMessage)
     ..aI(1, _omitFieldNames ? '' : 'packetId')
     ..aD(2, _omitFieldNames ? '' : 'speedKmh', fieldType: $pb.PbFieldType.OF)
@@ -275,11 +381,19 @@ class Physics extends $pb.GeneratedMessage {
     ..aD(5, _omitFieldNames ? '' : 'gas', fieldType: $pb.PbFieldType.OF)
     ..aD(6, _omitFieldNames ? '' : 'brake', fieldType: $pb.PbFieldType.OF)
     ..aD(7, _omitFieldNames ? '' : 'fuel', fieldType: $pb.PbFieldType.OF)
-    ..aOM<Wheels>(8, _omitFieldNames ? '' : 'tyrePressure', subBuilder: Wheels.$_createMessage)
-    ..aOM<Wheels>(9, _omitFieldNames ? '' : 'tyreCoreTemp', subBuilder: Wheels.$_createMessage)
-    ..aOM<Wheels>(10, _omitFieldNames ? '' : 'brakeTemp', subBuilder: Wheels.$_createMessage)
+    ..aOM<Wheels>(8, _omitFieldNames ? '' : 'tyrePressure',
+        subBuilder: Wheels.$_createMessage)
+    ..aOM<Wheels>(9, _omitFieldNames ? '' : 'tyreCoreTemp',
+        subBuilder: Wheels.$_createMessage)
+    ..aOM<Wheels>(10, _omitFieldNames ? '' : 'brakeTemp',
+        subBuilder: Wheels.$_createMessage)
     ..aD(11, _omitFieldNames ? '' : 'tcActive', fieldType: $pb.PbFieldType.OF)
     ..aD(12, _omitFieldNames ? '' : 'absActive', fieldType: $pb.PbFieldType.OF)
+    ..aD(13, _omitFieldNames ? '' : 'steerAngle', fieldType: $pb.PbFieldType.OF)
+    ..aOM<Vector3>(14, _omitFieldNames ? '' : 'accG',
+        subBuilder: Vector3.$_createMessage)
+    ..aD(15, _omitFieldNames ? '' : 'airTemp', fieldType: $pb.PbFieldType.OF)
+    ..aD(16, _omitFieldNames ? '' : 'roadTemp', fieldType: $pb.PbFieldType.OF)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -298,8 +412,8 @@ class Physics extends $pb.GeneratedMessage {
   @$core.override
   Physics createEmptyInstance() => Physics._();
   @$core.pragma('dart2js:noInline')
-  static Physics getDefault() =>
-      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<Physics>(Physics.$_createMessage);
+  static Physics getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<Physics>(Physics.$_createMessage);
   static Physics? _defaultInstance;
 
   /// packetId: shared memory step counter.
@@ -428,6 +542,48 @@ class Physics extends $pb.GeneratedMessage {
   $core.bool hasAbsActive() => $_has(11);
   @$pb.TagNumber(12)
   void clearAbsActive() => $_clearField(12);
+
+  /// steerAngle, steering input -1.0 (left) .. 1.0 (right).
+  @$pb.TagNumber(13)
+  $core.double get steerAngle => $_getN(12);
+  @$pb.TagNumber(13)
+  set steerAngle($core.double value) => $_setFloat(12, value);
+  @$pb.TagNumber(13)
+  $core.bool hasSteerAngle() => $_has(12);
+  @$pb.TagNumber(13)
+  void clearSteerAngle() => $_clearField(13);
+
+  /// accG, acceleration in the car frame, g: x lateral, y vertical, z longitudinal.
+  @$pb.TagNumber(14)
+  Vector3 get accG => $_getN(13);
+  @$pb.TagNumber(14)
+  set accG(Vector3 value) => $_setField(14, value);
+  @$pb.TagNumber(14)
+  $core.bool hasAccG() => $_has(13);
+  @$pb.TagNumber(14)
+  void clearAccG() => $_clearField(14);
+  @$pb.TagNumber(14)
+  Vector3 ensureAccG() => $_ensure(13);
+
+  /// airTemp, air temperature, °C.
+  @$pb.TagNumber(15)
+  $core.double get airTemp => $_getN(14);
+  @$pb.TagNumber(15)
+  set airTemp($core.double value) => $_setFloat(14, value);
+  @$pb.TagNumber(15)
+  $core.bool hasAirTemp() => $_has(14);
+  @$pb.TagNumber(15)
+  void clearAirTemp() => $_clearField(15);
+
+  /// roadTemp, track temperature, °C.
+  @$pb.TagNumber(16)
+  $core.double get roadTemp => $_getN(15);
+  @$pb.TagNumber(16)
+  set roadTemp($core.double value) => $_setFloat(15, value);
+  @$pb.TagNumber(16)
+  $core.bool hasRoadTemp() => $_has(15);
+  @$pb.TagNumber(16)
+  void clearRoadTemp() => $_clearField(16);
 }
 
 /// SPageFileGraphic. Sent at 10 Hz while LIVE.
@@ -449,6 +605,16 @@ class Graphics extends $pb.GeneratedMessage {
     $core.double? normalizedCarPosition,
     $core.int? sessionIndex,
     $core.bool? deltaPositive,
+    $core.bool? isValidLap,
+    $core.int? currentSector,
+    $core.bool? inPit,
+    $core.bool? inPitLane,
+    TrackGrip? trackGrip,
+    RainIntensity? rainIntensity,
+    Vector3? carPosition,
+    $core.int? lastSectorMs,
+    $core.int? sessionTimeLeftMs,
+    $core.double? clockS,
   }) {
     final result = Graphics._();
     if (packetId != null) result.packetId = packetId;
@@ -464,9 +630,20 @@ class Graphics extends $pb.GeneratedMessage {
     if (flag != null) result.flag = flag;
     if (tcLevel != null) result.tcLevel = tcLevel;
     if (absLevel != null) result.absLevel = absLevel;
-    if (normalizedCarPosition != null) result.normalizedCarPosition = normalizedCarPosition;
+    if (normalizedCarPosition != null)
+      result.normalizedCarPosition = normalizedCarPosition;
     if (sessionIndex != null) result.sessionIndex = sessionIndex;
     if (deltaPositive != null) result.deltaPositive = deltaPositive;
+    if (isValidLap != null) result.isValidLap = isValidLap;
+    if (currentSector != null) result.currentSector = currentSector;
+    if (inPit != null) result.inPit = inPit;
+    if (inPitLane != null) result.inPitLane = inPitLane;
+    if (trackGrip != null) result.trackGrip = trackGrip;
+    if (rainIntensity != null) result.rainIntensity = rainIntensity;
+    if (carPosition != null) result.carPosition = carPosition;
+    if (lastSectorMs != null) result.lastSectorMs = lastSectorMs;
+    if (sessionTimeLeftMs != null) result.sessionTimeLeftMs = sessionTimeLeftMs;
+    if (clockS != null) result.clockS = clockS;
     return result;
   }
 
@@ -475,15 +652,20 @@ class Graphics extends $pb.GeneratedMessage {
   factory Graphics.fromBuffer($core.List<$core.int> data,
           [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
       Graphics()..mergeFromBuffer(data, registry);
-  factory Graphics.fromJson($core.String json, [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+  factory Graphics.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
       Graphics()..mergeFromJson(json, registry);
 
-  static final $pb.BuilderInfo _i = $pb.BuilderInfo(_omitMessageNames ? '' : 'Graphics',
-      package: const $pb.PackageName(_omitMessageNames ? '' : 'acc.telemetry.v1'),
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'Graphics',
+      package:
+          const $pb.PackageName(_omitMessageNames ? '' : 'acc.telemetry.v1'),
       createEmptyInstance: Graphics.$_createMessage)
     ..aI(1, _omitFieldNames ? '' : 'packetId')
-    ..aE<AccStatus>(2, _omitFieldNames ? '' : 'status', enumValues: AccStatus.values)
-    ..aE<SessionType>(3, _omitFieldNames ? '' : 'session', enumValues: SessionType.values)
+    ..aE<AccStatus>(2, _omitFieldNames ? '' : 'status',
+        enumValues: AccStatus.values)
+    ..aE<SessionType>(3, _omitFieldNames ? '' : 'session',
+        enumValues: SessionType.values)
     ..aI(4, _omitFieldNames ? '' : 'currentLapMs')
     ..aI(5, _omitFieldNames ? '' : 'lastLapMs')
     ..aI(6, _omitFieldNames ? '' : 'bestLapMs')
@@ -491,12 +673,28 @@ class Graphics extends $pb.GeneratedMessage {
     ..aI(8, _omitFieldNames ? '' : 'position')
     ..aI(9, _omitFieldNames ? '' : 'completedLaps')
     ..aD(10, _omitFieldNames ? '' : 'fuelPerLap', fieldType: $pb.PbFieldType.OF)
-    ..aE<FlagType>(11, _omitFieldNames ? '' : 'flag', enumValues: FlagType.values)
+    ..aE<FlagType>(11, _omitFieldNames ? '' : 'flag',
+        enumValues: FlagType.values)
     ..aI(12, _omitFieldNames ? '' : 'tcLevel')
     ..aI(13, _omitFieldNames ? '' : 'absLevel')
-    ..aD(14, _omitFieldNames ? '' : 'normalizedCarPosition', fieldType: $pb.PbFieldType.OF)
+    ..aD(14, _omitFieldNames ? '' : 'normalizedCarPosition',
+        fieldType: $pb.PbFieldType.OF)
     ..aI(15, _omitFieldNames ? '' : 'sessionIndex')
     ..aOB(16, _omitFieldNames ? '' : 'deltaPositive')
+    ..aOB(17, _omitFieldNames ? '' : 'isValidLap')
+    ..aI(18, _omitFieldNames ? '' : 'currentSector')
+    ..aOB(19, _omitFieldNames ? '' : 'inPit')
+    ..aOB(20, _omitFieldNames ? '' : 'inPitLane')
+    ..aE<TrackGrip>(21, _omitFieldNames ? '' : 'trackGrip',
+        enumValues: TrackGrip.values)
+    ..aE<RainIntensity>(22, _omitFieldNames ? '' : 'rainIntensity',
+        enumValues: RainIntensity.values)
+    ..aOM<Vector3>(23, _omitFieldNames ? '' : 'carPosition',
+        subBuilder: Vector3.$_createMessage)
+    ..aI(24, _omitFieldNames ? '' : 'lastSectorMs')
+    ..aI(25, _omitFieldNames ? '' : 'sessionTimeLeftMs',
+        fieldType: $pb.PbFieldType.OS3)
+    ..aD(26, _omitFieldNames ? '' : 'clockS', fieldType: $pb.PbFieldType.OF)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -515,8 +713,8 @@ class Graphics extends $pb.GeneratedMessage {
   @$core.override
   Graphics createEmptyInstance() => Graphics._();
   @$core.pragma('dart2js:noInline')
-  static Graphics getDefault() =>
-      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<Graphics>(Graphics.$_createMessage);
+  static Graphics getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<Graphics>(Graphics.$_createMessage);
   static Graphics? _defaultInstance;
 
   /// packetId: shared memory step counter.
@@ -678,6 +876,108 @@ class Graphics extends $pb.GeneratedMessage {
   $core.bool hasDeltaPositive() => $_has(15);
   @$pb.TagNumber(16)
   void clearDeltaPositive() => $_clearField(16);
+
+  /// isValidLap: false once the lap was invalidated (track limits, ...).
+  @$pb.TagNumber(17)
+  $core.bool get isValidLap => $_getBF(16);
+  @$pb.TagNumber(17)
+  set isValidLap($core.bool value) => $_setBool(16, value);
+  @$pb.TagNumber(17)
+  $core.bool hasIsValidLap() => $_has(16);
+  @$pb.TagNumber(17)
+  void clearIsValidLap() => $_clearField(17);
+
+  /// currentSectorIndex, 0-based.
+  @$pb.TagNumber(18)
+  $core.int get currentSector => $_getIZ(17);
+  @$pb.TagNumber(18)
+  set currentSector($core.int value) => $_setSignedInt32(17, value);
+  @$pb.TagNumber(18)
+  $core.bool hasCurrentSector() => $_has(17);
+  @$pb.TagNumber(18)
+  void clearCurrentSector() => $_clearField(18);
+
+  /// isInPit: car is in the pit box.
+  @$pb.TagNumber(19)
+  $core.bool get inPit => $_getBF(18);
+  @$pb.TagNumber(19)
+  set inPit($core.bool value) => $_setBool(18, value);
+  @$pb.TagNumber(19)
+  $core.bool hasInPit() => $_has(18);
+  @$pb.TagNumber(19)
+  void clearInPit() => $_clearField(19);
+
+  /// isInPitLane: car is in the pit lane.
+  @$pb.TagNumber(20)
+  $core.bool get inPitLane => $_getBF(19);
+  @$pb.TagNumber(20)
+  set inPitLane($core.bool value) => $_setBool(19, value);
+  @$pb.TagNumber(20)
+  $core.bool hasInPitLane() => $_has(19);
+  @$pb.TagNumber(20)
+  void clearInPitLane() => $_clearField(20);
+
+  /// trackGripStatus.
+  @$pb.TagNumber(21)
+  TrackGrip get trackGrip => $_getN(20);
+  @$pb.TagNumber(21)
+  set trackGrip(TrackGrip value) => $_setField(21, value);
+  @$pb.TagNumber(21)
+  $core.bool hasTrackGrip() => $_has(20);
+  @$pb.TagNumber(21)
+  void clearTrackGrip() => $_clearField(21);
+
+  /// rainIntensity.
+  @$pb.TagNumber(22)
+  RainIntensity get rainIntensity => $_getN(21);
+  @$pb.TagNumber(22)
+  set rainIntensity(RainIntensity value) => $_setField(22, value);
+  @$pb.TagNumber(22)
+  $core.bool hasRainIntensity() => $_has(21);
+  @$pb.TagNumber(22)
+  void clearRainIntensity() => $_clearField(22);
+
+  /// carCoordinates[i] where carID[i] == playerCarID: player car position, m (world).
+  @$pb.TagNumber(23)
+  Vector3 get carPosition => $_getN(22);
+  @$pb.TagNumber(23)
+  set carPosition(Vector3 value) => $_setField(23, value);
+  @$pb.TagNumber(23)
+  $core.bool hasCarPosition() => $_has(22);
+  @$pb.TagNumber(23)
+  void clearCarPosition() => $_clearField(23);
+  @$pb.TagNumber(23)
+  Vector3 ensureCarPosition() => $_ensure(22);
+
+  /// lastSectorTime, time of the last completed sector, ms.
+  @$pb.TagNumber(24)
+  $core.int get lastSectorMs => $_getIZ(23);
+  @$pb.TagNumber(24)
+  set lastSectorMs($core.int value) => $_setSignedInt32(23, value);
+  @$pb.TagNumber(24)
+  $core.bool hasLastSectorMs() => $_has(23);
+  @$pb.TagNumber(24)
+  void clearLastSectorMs() => $_clearField(24);
+
+  /// sessionTimeLeft, ms; negative = not timed.
+  @$pb.TagNumber(25)
+  $core.int get sessionTimeLeftMs => $_getIZ(24);
+  @$pb.TagNumber(25)
+  set sessionTimeLeftMs($core.int value) => $_setSignedInt32(24, value);
+  @$pb.TagNumber(25)
+  $core.bool hasSessionTimeLeftMs() => $_has(24);
+  @$pb.TagNumber(25)
+  void clearSessionTimeLeftMs() => $_clearField(25);
+
+  /// Clock, time of day, s since midnight.
+  @$pb.TagNumber(26)
+  $core.double get clockS => $_getN(25);
+  @$pb.TagNumber(26)
+  set clockS($core.double value) => $_setFloat(25, value);
+  @$pb.TagNumber(26)
+  $core.bool hasClockS() => $_has(25);
+  @$pb.TagNumber(26)
+  void clearClockS() => $_clearField(26);
 }
 
 /// SPageFileStatic. Sent once when a client connects and on every session change.
@@ -688,6 +988,7 @@ class StaticInfo extends $pb.GeneratedMessage {
     $core.String? track,
     $core.int? maxRpm,
     $core.double? maxFuel,
+    $core.int? sectorCount,
   }) {
     final result = StaticInfo._();
     if (smVersion != null) result.smVersion = smVersion;
@@ -695,6 +996,7 @@ class StaticInfo extends $pb.GeneratedMessage {
     if (track != null) result.track = track;
     if (maxRpm != null) result.maxRpm = maxRpm;
     if (maxFuel != null) result.maxFuel = maxFuel;
+    if (sectorCount != null) result.sectorCount = sectorCount;
     return result;
   }
 
@@ -703,17 +1005,21 @@ class StaticInfo extends $pb.GeneratedMessage {
   factory StaticInfo.fromBuffer($core.List<$core.int> data,
           [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
       StaticInfo()..mergeFromBuffer(data, registry);
-  factory StaticInfo.fromJson($core.String json, [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+  factory StaticInfo.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
       StaticInfo()..mergeFromJson(json, registry);
 
-  static final $pb.BuilderInfo _i = $pb.BuilderInfo(_omitMessageNames ? '' : 'StaticInfo',
-      package: const $pb.PackageName(_omitMessageNames ? '' : 'acc.telemetry.v1'),
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'StaticInfo',
+      package:
+          const $pb.PackageName(_omitMessageNames ? '' : 'acc.telemetry.v1'),
       createEmptyInstance: StaticInfo.$_createMessage)
     ..aOS(1, _omitFieldNames ? '' : 'smVersion')
     ..aOS(2, _omitFieldNames ? '' : 'carModel')
     ..aOS(3, _omitFieldNames ? '' : 'track')
     ..aI(4, _omitFieldNames ? '' : 'maxRpm')
     ..aD(5, _omitFieldNames ? '' : 'maxFuel', fieldType: $pb.PbFieldType.OF)
+    ..aI(6, _omitFieldNames ? '' : 'sectorCount')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -732,8 +1038,8 @@ class StaticInfo extends $pb.GeneratedMessage {
   @$core.override
   StaticInfo createEmptyInstance() => StaticInfo._();
   @$core.pragma('dart2js:noInline')
-  static StaticInfo getDefault() =>
-      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<StaticInfo>(StaticInfo.$_createMessage);
+  static StaticInfo getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<StaticInfo>(StaticInfo.$_createMessage);
   static StaticInfo? _defaultInstance;
 
   /// smVersion, shared memory version string.
@@ -785,6 +1091,16 @@ class StaticInfo extends $pb.GeneratedMessage {
   $core.bool hasMaxFuel() => $_has(4);
   @$pb.TagNumber(5)
   void clearMaxFuel() => $_clearField(5);
+
+  /// sectorCount.
+  @$pb.TagNumber(6)
+  $core.int get sectorCount => $_getIZ(5);
+  @$pb.TagNumber(6)
+  set sectorCount($core.int value) => $_setSignedInt32(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasSectorCount() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearSectorCount() => $_clearField(6);
 }
 
 /// State of the bridge. Sent on every change, to every new client, and once per
@@ -813,16 +1129,22 @@ class BridgeStatus extends $pb.GeneratedMessage {
   factory BridgeStatus.fromBuffer($core.List<$core.int> data,
           [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
       BridgeStatus()..mergeFromBuffer(data, registry);
-  factory BridgeStatus.fromJson($core.String json, [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+  factory BridgeStatus.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
       BridgeStatus()..mergeFromJson(json, registry);
 
-  static final $pb.BuilderInfo _i = $pb.BuilderInfo(_omitMessageNames ? '' : 'BridgeStatus',
-      package: const $pb.PackageName(_omitMessageNames ? '' : 'acc.telemetry.v1'),
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'BridgeStatus',
+      package:
+          const $pb.PackageName(_omitMessageNames ? '' : 'acc.telemetry.v1'),
       createEmptyInstance: BridgeStatus.$_createMessage)
-    ..aE<BridgeState>(1, _omitFieldNames ? '' : 'state', enumValues: BridgeState.values)
-    ..aE<AccStatus>(2, _omitFieldNames ? '' : 'accStatus', enumValues: AccStatus.values)
+    ..aE<BridgeState>(1, _omitFieldNames ? '' : 'state',
+        enumValues: BridgeState.values)
+    ..aE<AccStatus>(2, _omitFieldNames ? '' : 'accStatus',
+        enumValues: AccStatus.values)
     ..aOB(3, _omitFieldNames ? '' : 'mock')
-    ..aE<ProtocolVersion>(4, _omitFieldNames ? '' : 'protocolVersion', enumValues: ProtocolVersion.values)
+    ..aE<ProtocolVersion>(4, _omitFieldNames ? '' : 'protocolVersion',
+        enumValues: ProtocolVersion.values)
     ..aOS(5, _omitFieldNames ? '' : 'bridgeVersion')
     ..aOS(6, _omitFieldNames ? '' : 'message')
     ..hasRequiredFields = false;
@@ -831,7 +1153,8 @@ class BridgeStatus extends $pb.GeneratedMessage {
   BridgeStatus clone() => deepCopy();
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
   BridgeStatus copyWith(void Function(BridgeStatus) updates) =>
-      super.copyWith((message) => updates(message as BridgeStatus)) as BridgeStatus;
+      super.copyWith((message) => updates(message as BridgeStatus))
+          as BridgeStatus;
 
   @$core.override
   $pb.BuilderInfo get info_ => _i;
@@ -844,7 +1167,8 @@ class BridgeStatus extends $pb.GeneratedMessage {
   BridgeStatus createEmptyInstance() => BridgeStatus._();
   @$core.pragma('dart2js:noInline')
   static BridgeStatus getDefault() =>
-      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<BridgeStatus>(BridgeStatus.$_createMessage);
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<BridgeStatus>(
+          BridgeStatus.$_createMessage);
   static BridgeStatus? _defaultInstance;
 
   @$pb.TagNumber(1)
@@ -907,5 +1231,7 @@ class BridgeStatus extends $pb.GeneratedMessage {
   void clearMessage() => $_clearField(6);
 }
 
-const $core.bool _omitFieldNames = $core.bool.fromEnvironment('protobuf.omit_field_names');
-const $core.bool _omitMessageNames = $core.bool.fromEnvironment('protobuf.omit_message_names');
+const $core.bool _omitFieldNames =
+    $core.bool.fromEnvironment('protobuf.omit_field_names');
+const $core.bool _omitMessageNames =
+    $core.bool.fromEnvironment('protobuf.omit_message_names');

@@ -1,0 +1,92 @@
+// Recorded laps: the sample blobs stored in SQLite and the .acclap file format.
+//
+// Same evolution rules as telemetry.proto: fields are only added; removed
+// numbers go to `reserved`.
+syntax = "proto3";
+
+package acc.lap.v1;
+
+import "telemetry.proto";
+
+// Samples of one lap, column by column (every repeated field has one value
+// per sample, same length). Columns compress far better than rows.
+message LapSamples {
+  // Recording rate, Hz.
+  uint32 sample_rate_hz = 1;
+  // iCurrentTime, time since the start of the lap, ms.
+  repeated sint32 t_ms = 2;
+  // normalizedCarPosition, 0..1 (wraps at the finish line).
+  repeated float pos = 3;
+  // Player car world position, m.
+  repeated float x = 4;
+  repeated float z = 5;
+  // km/h
+  repeated float speed_kmh = 6;
+  // 0..1
+  repeated float gas = 7;
+  // 0..1
+  repeated float brake = 8;
+  // -1..1
+  repeated float steer = 9;
+  // -1 = R, 0 = N, 1.. = gear
+  repeated sint32 gear = 10;
+  // rpm
+  repeated int32 rpm = 11;
+  // Lateral / longitudinal acceleration, g.
+  repeated float acc_lat = 12;
+  repeated float acc_long = 13;
+  // Tyre pressure, psi.
+  repeated float pressure_fl = 14;
+  repeated float pressure_fr = 15;
+  repeated float pressure_rl = 16;
+  repeated float pressure_rr = 17;
+  // Tyre core temperature, °C.
+  repeated float tyre_temp_fl = 18;
+  repeated float tyre_temp_fr = 19;
+  repeated float tyre_temp_rl = 20;
+  repeated float tyre_temp_rr = 21;
+  // currentSectorIndex, 0-based.
+  repeated int32 sector = 22;
+  // World height, m.
+  repeated float y = 23;
+}
+
+// Conditions during a lap.
+message LapConditions {
+  // °C
+  float air_temp = 1;
+  // °C
+  float road_temp = 2;
+  acc.telemetry.v1.TrackGrip track_grip = 3;
+  acc.telemetry.v1.RainIntensity rain_intensity = 4;
+  // Time of day at the end of the lap, s since midnight.
+  float clock_s = 5;
+  // Session time left at the end of the lap, ms; negative = not timed.
+  sint32 session_time_left_ms = 6;
+  acc.telemetry.v1.SessionType session = 7;
+}
+
+// One lap with everything needed to use it as a reference elsewhere.
+// File layout of .acclap: magic "ACCLAP", u16 little-endian format version,
+// then zstd(LapFile).
+message LapFile {
+  // Same as the header version.
+  uint32 format_version = 1;
+  string track = 2;
+  string car_model = 3;
+  // ms
+  int32 lap_time_ms = 4;
+  // ms per sector
+  repeated int32 sector_ms = 5;
+  LapConditions conditions = 6;
+  // UTC, ISO-8601
+  string recorded_at = 7;
+  string setup_name = 8;
+  string note = 9;
+  // m
+  float track_length_m = 10;
+  bool is_valid = 11;
+  LapSamples samples = 12;
+  // Who drove it (free text, may be empty).
+  string driver = 13;
+}
