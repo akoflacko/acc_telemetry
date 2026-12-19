@@ -3,12 +3,14 @@
 //!
 //! `unsafe` is denied for the whole crate except the [`shm`] module.
 
+pub mod analysis;
 pub mod convert;
 pub mod engine;
 pub mod net;
 pub mod pb;
 pub mod pump;
 pub mod recorder;
+pub mod reports;
 pub mod server;
 pub mod session_log;
 pub mod shm;

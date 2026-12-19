@@ -1,0 +1,15 @@
+{
+  "track": "monza",
+  "name": "Autodromo Nazionale Monza",
+  "provisional": true,
+  "source": "Provisional boundaries from the track layout (5.793 km). Replace with the output of `cargo run -p acc_core --example detect_corners -- <session.acclog>` on laps recorded in ACC.",
+  "corners": [
+    { "name": "Variante del Rettifilo", "start": 0.095, "end": 0.150 },
+    { "name": "Curva Biassono", "start": 0.190, "end": 0.270 },
+    { "name": "Variante della Roggia", "start": 0.330, "end": 0.385 },
+    { "name": "Lesmo 1", "start": 0.440, "end": 0.480 },
+    { "name": "Lesmo 2", "start": 0.495, "end": 0.540 },
+    { "name": "Variante Ascari", "start": 0.665, "end": 0.735 },
+    { "name": "Curva Alboreto", "start": 0.850, "end": 0.935 }
+  ]
+}

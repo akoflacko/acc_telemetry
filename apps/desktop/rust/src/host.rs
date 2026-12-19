@@ -145,7 +145,8 @@ impl Host {
     pub fn start(&self, settings: &EngineSettings) -> anyhow::Result<()> {
         self.stop();
         let store = self.lock().store.clone();
-        let config = EngineConfig { port: settings.ws_port, mock: settings.mock, store, ..EngineConfig::default() };
+        let config =
+            EngineConfig { port: settings.ws_port, mock: settings.mock, store, ..EngineConfig::default() };
         let engine = match self.runtime.block_on(Engine::start(config)) {
             Ok(engine) => engine,
             Err(e) => {
