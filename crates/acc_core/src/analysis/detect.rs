@@ -17,6 +17,10 @@ pub const MAX_APPROACH: f32 = 0.06;
 /// lap, ~60 m at Monza) so that its exit speed reflects the exit.
 pub const EXIT_MARGIN: f32 = 0.01;
 
+/// A merged corner starts this far before the earliest braking seen (fraction
+/// of a lap, ~30 m at Monza): other laps may brake earlier.
+pub const ENTRY_MARGIN: f32 = 0.005;
+
 /// A corner found in a lap.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct DetectedCorner {
@@ -98,12 +102,12 @@ pub fn detect_corners(r: &Resampled) -> Vec<DetectedCorner> {
 }
 
 /// Averages the corners of several laps (matched by apex position) into one
-/// set of boundaries: the earliest start and the latest end seen, so the
+/// set of boundaries: the earliest start (less [`ENTRY_MARGIN`]) and the latest end seen, so the
 /// segment contains the braking and the exit on every lap.
 #[must_use]
 pub fn merge_laps(laps: &[Vec<DetectedCorner>]) -> Vec<DetectedCorner> {
     let Some(first) = laps.iter().max_by_key(|l| l.len()) else { return Vec::new() };
-    first
+    let mut merged: Vec<DetectedCorner> = first
         .iter()
         .map(|c| {
             let same: Vec<&DetectedCorner> = laps
@@ -111,13 +115,20 @@ pub fn merge_laps(laps: &[Vec<DetectedCorner>]) -> Vec<DetectedCorner> {
                 .filter_map(|l| l.iter().find(|o| (o.apex - c.apex).abs() < MERGE_DISTANCE))
                 .collect();
             DetectedCorner {
-                start: same.iter().map(|o| o.start).fold(f32::MAX, f32::min),
+                start: same.iter().map(|o| o.start).fold(f32::MAX, f32::min) - ENTRY_MARGIN,
                 apex: same.iter().map(|o| o.apex).sum::<f32>() / same.len() as f32,
                 end: same.iter().map(|o| o.end).fold(0.0, f32::max),
                 min_speed_kmh: same.iter().map(|o| o.min_speed_kmh).sum::<f32>() / same.len() as f32,
             }
         })
-        .collect()
+        .collect();
+    // The margin must not reach into the corner before, or across the line.
+    let mut previous_end = 0.0;
+    for c in &mut merged {
+        c.start = c.start.max(previous_end);
+        previous_end = c.end;
+    }
+    merged
 }
 
 #[cfg(test)]

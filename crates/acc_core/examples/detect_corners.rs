@@ -6,7 +6,8 @@
 //! Clean laps (valid, complete, no pit) are resampled, corners are detected
 //! on each (speed minimum, braking before, full throttle after) and merged.
 //! Names come from the embedded config of the track (nearest apex) when it
-//! has one. Prints the JSON to put in `crates/acc_core/tracks/<track>.json`.
+//! has one. Corners of that config without a speed minimum (taken flat out,
+//! like Curva Biassono in a GT3) are kept as they are. Prints the JSON to put in `crates/acc_core/tracks/<track>.json`.
 
 use std::path::PathBuf;
 
@@ -36,8 +37,9 @@ fn main() -> anyhow::Result<()> {
         sources.push(db.display().to_string());
     } else {
         for file in &args {
-            let mut recorder = Recorder::new(100);
-            for entry in session_log::read(&PathBuf::from(file))? {
+            let entries = session_log::read(&PathBuf::from(file))?;
+            let mut recorder = Recorder::new(session_log::sample_rate_hz(&entries));
+            for entry in entries {
                 match entry {
                     LogEntry::Static(s) => {
                         track.clone_from(&s.track);
@@ -60,7 +62,7 @@ fn main() -> anyhow::Result<()> {
     anyhow::ensure!(!laps.is_empty(), "no clean laps found");
     let merged = merge_laps(&laps);
     let known = track_config(&track);
-    let corners = merged
+    let mut corners: Vec<CornerConfig> = merged
         .iter()
         .enumerate()
         .map(|(i, c)| {
@@ -74,6 +76,13 @@ fn main() -> anyhow::Result<()> {
             CornerConfig { name, start: round(c.start), end: round(c.end) }
         })
         .collect();
+    for k in &known.corners {
+        if corners.iter().all(|c| c.name != k.name && (k.end <= c.start || c.end <= k.start)) {
+            eprintln!("{} not detected (flat out?): kept from the current config", k.name);
+            corners.push(k.clone());
+        }
+    }
+    corners.sort_by(|a, b| a.start.total_cmp(&b.start));
     let config = TrackConfig {
         name: known.name.clone(),
         track,

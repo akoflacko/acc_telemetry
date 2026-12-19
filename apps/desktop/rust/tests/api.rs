@@ -74,7 +74,7 @@ fn desktop_api_over_recorded_laps() {
     assert_eq!(a.pos.len(), 2001);
     assert_eq!(a.lap_channels.pressure.len(), 4 * 2001);
     assert_eq!(a.segments.len(), 14);
-    assert!(a.corners_provisional);
+    assert!(!a.corners_provisional);
     let expected = (lap.lap_time_ms.unwrap() - best.lap_time_ms.unwrap()) as f32;
     assert!((a.delta_ms[2000] - expected).abs() < 5.0);
 
@@ -99,8 +99,11 @@ fn desktop_api_over_recorded_laps() {
     export_lap(best.id, file.to_str().unwrap().into()).unwrap();
     let imported =
         import_lap(file.to_str().unwrap().into(), track.clone(), Some("ferrari_296_gt3".into())).unwrap();
+    import_lap(file.to_str().unwrap().into(), track.clone(), Some(car.clone())).unwrap();
     assert!(imported.warning.is_some());
     assert!(import_lap(file.to_str().unwrap().into(), "spa".into(), None).is_err());
+    let o = overview(track.clone(), car.clone()).unwrap();
+    assert_eq!(o.last_session_laps.len(), 7, "an import is not the last session");
     let own = list_laps(LapFilterDto { own_only: true, ..LapFilterDto::default() }).unwrap();
     assert_eq!(own.len(), 7, "imported laps are not own laps");
     let vs_import = analyze_lap(lap.id, Some(imported.lap_id)).unwrap();

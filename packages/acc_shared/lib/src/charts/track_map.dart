@@ -76,16 +76,16 @@ class TrackMap extends StatelessWidget {
 }
 
 class _Transform {
-  _Transform(this.scale, this.dx, this.dy, this.minX, this.maxZ);
+  _Transform(this.scale, this.dx, this.dy, this.minX, this.minZ);
 
   final double scale;
   final double dx;
   final double dy;
   final double minX;
-  final double maxZ;
+  final double minZ;
 
   /// Fits the path into [size] with a margin, keeping proportions. North (−Z
-  /// in ACC's world) is up.
+  /// in ACC's world) is up, so a right turn turns right on the map.
   static _Transform? fit(Float32List x, Float32List z, Size size, {double margin = 16}) {
     if (x.length < 2 || size.isEmpty) return null;
     var minX = double.infinity, maxX = double.negativeInfinity, minZ = double.infinity, maxZ = double.negativeInfinity;
@@ -100,10 +100,10 @@ class _Transform {
     final scale = [(size.width - 2 * margin) / w, (size.height - 2 * margin) / h].reduce((a, b) => a < b ? a : b);
     final dx = (size.width - w * scale) / 2;
     final dy = (size.height - h * scale) / 2;
-    return _Transform(scale, dx, dy, minX, maxZ);
+    return _Transform(scale, dx, dy, minX, minZ);
   }
 
-  Offset apply(double x, double z) => Offset(dx + (x - minX) * scale, dy + (maxZ - z) * scale);
+  Offset apply(double x, double z) => Offset(dx + (x - minX) * scale, dy + (z - minZ) * scale);
 }
 
 class _MapPainter extends CustomPainter {

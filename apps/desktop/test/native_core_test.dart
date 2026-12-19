@@ -33,7 +33,15 @@ void main() {
     'mock engine through FRB: settings persist, status and live data stream',
     () async {
       final dir = Directory.systemTemp.createTempSync('acc_desktop_test');
-      addTearDown(() => dir.deleteSync(recursive: true));
+      addTearDown(() {
+        try {
+          dir.deleteSync(recursive: true);
+        } on FileSystemException {
+          // The core keeps the database open until the process ends, and
+          // Windows does not delete open files.
+          if (!Platform.isWindows) rethrow;
+        }
+      });
       await CoreDataSource.initialize(databasePath: '${dir.path}/acc.sqlite', libraryPath: library);
 
       final service = EngineService(

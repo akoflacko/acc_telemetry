@@ -58,6 +58,9 @@ Every live tick is a sample. The rate is 100 Hz by default and can be set from 1
   - pit: stopped in the box;
   - invalid: `isValidLap` dropped;
   - incomplete: recording started mid-lap, or the position jumped.
+- **Laps ACC does not count.** The line after leaving the box (session start, or after returning to
+  the pits from the menu) only restarts the lap timer. That out lap is stored without a time, under
+  the number of the lap before it (0 at the start). A lap abandoned by returning to the pits is dropped.
 
   Only valid, complete laps without out, in or pit count for the best lap and the theoretical best.
 - **Stored with each lap:**
@@ -267,8 +270,8 @@ cargo build -p acc_desktop_api && cd apps/desktop && flutter test
    ```bash
    cargo run -p acc_core --example detect_corners -- monza.acclog
    ```
-   Save the output to `crates/acc_core/tracks/monza.json`. The shipped Monza config is marked
-   provisional until this is done.
+   Save the output to `crates/acc_core/tracks/monza.json`. Corners taken flat out (Curva Biassono)
+   have no speed minimum and are kept from the current config.
 5. **Analysis.** On the track screen, compare a lap with your best. Check that the delta adds up to
    the difference in lap times, and that braking points and minimum speeds match what you drove.
 6. **Phone.** Scan the QR code with the phone and check the dashboard against the in-game HUD,
@@ -280,8 +283,14 @@ cargo build -p acc_desktop_api && cd apps/desktop && flutter test
 
 - **MoTeC `.ld` import** is not implemented: the format is not officially documented, and the plan
   leaves it until after agreement.
-- **Monza corner boundaries** are provisional until laps recorded in ACC are run through
-  `detect_corners`.
+- **Monza corner boundaries** come from 2 clean laps of one car (BMW M4 GT3, dry). More laps and
+  other cars would refine them: rerun `detect_corners` on a longer recording.
+- **Checked on the real game** (shared memory 1.9, Monza, 2026-12-20): recording, lap times (against `iLastTime`) and flags, corners,
+  the desktop screens, `.acclap` export and import. **Not checked yet:** the phone dashboard against
+  the in-game HUD, the AI analysis with a real key, laps appearing in the desktop app while driving,
+  and 100 Hz recording in the game (that session was recorded at 64 Hz, before the timer fix).
+- **A lap after a real pit stop** was not finished in that recording; only the in lap and the stop
+  are confirmed on real data.
 - **Windows-only checks.** The Windows desktop build, Windows Credential Manager and the real ACC
   session are checked on Windows: in CI and on your PC. The development container has no session
   keyring, so the keyring test there is `#[ignore]`.

@@ -7,7 +7,7 @@ use acc_core::analysis::{
     self, LapAnalysis, Resampled, SegmentKind, SegmentMetrics, TheoreticalBest, TyreStats,
 };
 use acc_core::reports;
-use acc_core::store::LapFilter;
+use acc_core::store::{LapFilter, SessionSource};
 use anyhow::Context as _;
 
 use super::laps::{LapDto, SessionDto, lap_dto, session_dto};
@@ -276,8 +276,11 @@ pub fn overview(track: String, car_model: String) -> anyhow::Result<OverviewDto>
             None => (Vec::new(), Vec::new()),
         };
         let t = reports::theoretical(s, &track, &car_model, grid)?;
-        let last_session =
-            s.sessions(200)?.into_iter().find(|x| x.track == track && x.car_model == car_model);
+        // An imported reference is not a session the user drove.
+        let last_session = s
+            .sessions(200)?
+            .into_iter()
+            .find(|x| x.track == track && x.car_model == car_model && x.source != SessionSource::Import);
         let last_session_laps = match &last_session {
             Some(sess) => s
                 .laps(&LapFilter { session_id: Some(sess.id), ..LapFilter::default() })?

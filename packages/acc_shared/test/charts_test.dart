@@ -82,11 +82,11 @@ void main() {
       ),
     );
     expect(tester.takeException(), isNull);
-    // The point at 3/4 of the lap (cos = 0, sin = -1) is at the bottom centre of the map (north up).
+    // The point at 3/4 of the lap (cos = 0, sin = -1) is at the top centre of the map (north up).
     final map = tester.getRect(find.byType(TrackMap));
-    await tester.tapAt(Offset(map.center.dx, map.bottom - 16));
-    expect(tapped, 1);
     await tester.tapAt(Offset(map.center.dx, map.top + 16));
+    expect(tapped, 1);
+    await tester.tapAt(Offset(map.center.dx, map.bottom - 16));
     expect(tapped, 0);
   });
 }

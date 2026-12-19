@@ -61,9 +61,10 @@ Enum values are shifted by the bridge so that 0 means `UNSPECIFIED` in the proto
 
 ## Notes and discrepancies
 
-1. **`fuel` unit.** The document says "Amount of fuel remaining in kg", but `fuelXLap` is
-   "in liters" and the game shows litres. The protocol labels it litres; confirm on a live session
-   (checklist in the README).
+1. **`fuel` unit: litres.** The document says "Amount of fuel remaining in kg", but a recorded
+   session (shared memory 1.9, BMW M4 GT3) shows litres: `fuel` drops by exactly `fuelXLap` ("in liters") per
+   lap (14.48 → 11.20, `fuelXLap` = 3.28), and a car in the pits has the whole litres of its setup
+   (21.0).
 2. **`fuelXLap` type.** The document says `float`; some community copies of `SharedFileOut.h` say `int`.
    The size is the same; the bridge follows the document.
 3. **`trackConfiguration`.** The text extracted from the document lost the array length;

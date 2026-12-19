@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 Iterable<File> dartFiles(String dir) => Directory(dir)
     .listSync(recursive: true)
     .whereType<File>()
+    .map((f) => File(f.path.replaceAll(r'\', '/'))) // Windows separators
     .where((f) => f.path.endsWith('.dart') && !f.path.contains('/src/rust/') && !f.path.endsWith('.freezed.dart'));
 
 List<String> importsOf(File f) => f.readAsLinesSync().where((l) => l.startsWith('import ')).toList();
