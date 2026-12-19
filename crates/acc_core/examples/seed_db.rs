@@ -28,7 +28,7 @@ fn main() -> anyhow::Result<()> {
                 for event in recorder.push(&p, &g) {
                     match event {
                         RecorderEvent::SessionStarted(meta) => {
-                            session = store.insert_session(&meta, SessionSource::Mock)?
+                            session = store.insert_session(&meta, SessionSource::Mock)?;
                         }
                         RecorderEvent::LapCompleted(lap) => {
                             store.insert_lap(session, &lap)?;
