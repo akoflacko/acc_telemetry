@@ -2,14 +2,14 @@
   "track": "monza",
   "name": "Autodromo Nazionale Monza",
   "provisional": false,
-  "source": "Detected with `detect_corners` from 2 clean laps recorded in ACC (BMW M4 GT3, dry, 1:53.245 and 1:53.877; 2026-12-20). Curva Biassono is taken flat out and has no speed minimum: its boundaries are where the radius of the driven line is below 600 m.",
+  "source": "Detected with `detect_corners` from 3 clean laps recorded in ACC (BMW M4 GT3, dry, 1:53.245, 1:53.877 and 1:57.132; 2026-12-20). Curva Biassono is taken flat out and has no speed minimum: its boundaries are where the radius of the driven line is below 600 m.",
   "corners": [
-    { "name": "Variante del Rettifilo", "start": 0.126, "end": 0.181 },
+    { "name": "Variante del Rettifilo", "start": 0.126, "end": 0.182 },
     { "name": "Curva Biassono", "start": 0.218, "end": 0.300 },
-    { "name": "Variante della Roggia", "start": 0.338, "end": 0.391 },
-    { "name": "Lesmo 1", "start": 0.417, "end": 0.456 },
+    { "name": "Variante della Roggia", "start": 0.338, "end": 0.393 },
+    { "name": "Lesmo 1", "start": 0.417, "end": 0.457 },
     { "name": "Lesmo 2", "start": 0.478, "end": 0.512 },
     { "name": "Variante Ascari", "start": 0.650, "end": 0.718 },
-    { "name": "Curva Alboreto", "start": 0.860, "end": 0.922 }
+    { "name": "Curva Alboreto", "start": 0.860, "end": 0.926 }
   ]
 }

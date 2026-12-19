@@ -283,13 +283,13 @@ cargo build -p acc_desktop_api && cd apps/desktop && flutter test
 
 - **MoTeC `.ld` import** is not implemented: the format is not officially documented, and the plan
   leaves it until after agreement.
-- **Monza corner boundaries** come from 2 clean laps of one car (BMW M4 GT3, dry). More laps and
+- **Monza corner boundaries** come from 3 clean laps of one car (BMW M4 GT3, dry). More laps and
   other cars would refine them: rerun `detect_corners` on a longer recording.
-- **Checked on the real game** (shared memory 1.9, Monza, 2026-12-20): recording, lap times (against `iLastTime`) and flags, corners,
-  the desktop screens, `.acclap` export and import. **Not checked yet:** the phone dashboard against
-  the in-game HUD, the AI analysis with a real key, laps appearing in the desktop app while driving,
-  and 100 Hz recording in the game (that session was recorded at 64 Hz, before the timer fix).
-- **A lap after a real pit stop** was not finished in that recording; only the in lap and the stop
+- **Checked on the real game** (Monza, BMW M4 GT3, 2026-12-20): recording at 100 Hz, lap times and
+  flags, corners, the desktop screens with laps appearing at the line, `.acclap` export and import,
+  the phone dashboard (Galaxy S24, Wi-Fi) against the in-game HUD, fuel in litres. **Not checked
+  yet:** the AI analysis with a real key.
+- **A lap that starts with a real pit stop** was not finished on track; only the in lap and the stop
   are confirmed on real data.
 - **Windows-only checks.** The Windows desktop build, Windows Credential Manager and the real ACC
   session are checked on Windows: in CI and on your PC. The development container has no session
