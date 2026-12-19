@@ -22,7 +22,8 @@ pub enum SessionSource {
 }
 
 impl SessionSource {
-    fn as_str(self) -> &'static str {
+    #[must_use]
+    pub fn as_str(self) -> &'static str {
         match self {
             Self::Live => "live",
             Self::Mock => "mock",
@@ -30,7 +31,8 @@ impl SessionSource {
         }
     }
 
-    fn parse(s: &str) -> Self {
+    #[must_use]
+    pub fn parse(s: &str) -> Self {
         match s {
             "mock" => Self::Mock,
             "import" => Self::Import,
@@ -70,6 +72,8 @@ pub struct LapRow {
     pub track_length_m: f32,
     pub recorded_at: String,
     pub is_best: bool,
+    /// Where the lap's session came from (imported laps are references only).
+    pub source: SessionSource,
 }
 
 /// Lap list filter.
@@ -80,6 +84,8 @@ pub struct LapFilter {
     pub session_id: Option<i64>,
     /// Only clean laps (valid, complete, no out/in/pit).
     pub clean_only: bool,
+    /// Leave out imported laps (they never count as own laps).
+    pub own_only: bool,
     pub limit: Option<u32>,
 }
 
@@ -146,7 +152,8 @@ const LAP_COLUMNS: &str = "l.id, l.session_id, l.track, l.car_model, l.lap_numbe
     l.air_temp, l.road_temp, l.track_grip, l.rain_intensity, l.clock_s, l.session_time_left_ms,
     l.setup_name, l.note, l.sample_rate_hz, l.sample_count, l.track_length_m, l.recorded_at,
     (SELECT s.session_type FROM sessions s WHERE s.id = l.session_id),
-    EXISTS (SELECT 1 FROM best_laps b WHERE b.lap_id = l.id)";
+    EXISTS (SELECT 1 FROM best_laps b WHERE b.lap_id = l.id),
+    (SELECT s.source FROM sessions s WHERE s.id = l.session_id)";
 
 fn lap_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<LapRow> {
     Ok(LapRow {
@@ -174,6 +181,7 @@ fn lap_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<LapRow> {
         track_length_m: r.get::<_, Option<f32>>(21)?.unwrap_or_default(),
         recorded_at: r.get(22)?,
         is_best: r.get(24)?,
+        source: SessionSource::parse(&r.get::<_, String>(25)?),
     })
 }
 
@@ -204,11 +212,12 @@ impl Store {
     /// # Errors
     /// SQL errors.
     pub fn insert_lap(&mut self, session_id: i64, lap: &RecordedLap) -> Result<i64, StoreError> {
-        let (track, car): (String, String) = self.conn.query_row(
-            "SELECT track, car_model FROM sessions WHERE id = ?1",
+        let (track, car, source): (String, String, String) = self.conn.query_row(
+            "SELECT track, car_model, source FROM sessions WHERE id = ?1",
             [session_id],
-            |r| Ok((r.get(0)?, r.get(1)?)),
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
         )?;
+        let own = SessionSource::parse(&source) != SessionSource::Import;
         let tx = self.conn.transaction()?;
         let c = &lap.conditions;
         tx.execute(
@@ -253,6 +262,7 @@ impl Store {
         )?;
         if let Some(time) = lap.lap_time_ms
             && lap.flags.is_clean()
+            && own
         {
             let best: Option<i32> = tx
                 .query_row(
@@ -315,6 +325,9 @@ impl Store {
         if let Some(s) = filter.session_id {
             args.push(Box::new(s));
             let _ = write!(sql, " AND l.session_id = ?{}", args.len());
+        }
+        if filter.own_only {
+            sql += " AND (SELECT s.source FROM sessions s WHERE s.id = l.session_id) <> 'import'";
         }
         if filter.clean_only {
             sql += " AND l.is_valid AND l.is_complete AND NOT l.is_out_lap AND NOT l.is_in_lap
@@ -430,7 +443,8 @@ impl Store {
         tx.execute(
             "INSERT INTO best_laps (track, car_model, lap_id)
              SELECT track, car_model, id FROM laps
-             WHERE track = ?1 AND car_model = ?2 AND is_valid AND is_complete AND NOT is_out_lap
+             WHERE track = ?1 AND car_model = ?2
+               AND (SELECT s.source FROM sessions s WHERE s.id = laps.session_id) <> 'import' AND is_valid AND is_complete AND NOT is_out_lap
                AND NOT is_in_lap AND NOT has_pit AND lap_time_ms IS NOT NULL
              ORDER BY lap_time_ms, id LIMIT 1
              ON CONFLICT (track, car_model) DO UPDATE SET lap_id = excluded.lap_id",

@@ -3,6 +3,7 @@
 //!
 //! `unsafe` is denied for the whole crate except the [`shm`] module.
 
+pub mod acclap;
 pub mod analysis;
 pub mod convert;
 pub mod engine;

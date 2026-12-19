@@ -50,6 +50,7 @@ fn clean_laps(store: &Store, track: &str, car: &str) -> anyhow::Result<Vec<LapRo
         track: Some(track.to_owned()),
         car_model: Some(car.to_owned()),
         clean_only: true,
+        own_only: true,
         ..LapFilter::default()
     })?)
 }
@@ -146,12 +147,12 @@ pub fn progress(
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
+pub(crate) mod tests_support {
     use crate::recorder::{Recorder, RecorderEvent};
     use crate::session_log::{self, LogEntry};
-    use crate::store::SessionSource;
+    use crate::store::{SessionSource, Store};
 
+    /// A store with the laps of `fixtures/sessions/mock_session.acclog`.
     pub(crate) fn store_with_mock_session() -> Store {
         let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../fixtures/sessions/mock_session.acclog");
@@ -177,6 +178,12 @@ mod tests {
         }
         store
     }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::tests_support::store_with_mock_session;
+    use super::*;
 
     #[test]
     fn reports_over_the_mock_session() {
