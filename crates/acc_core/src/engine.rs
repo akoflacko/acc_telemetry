@@ -22,7 +22,6 @@ use anyhow::Context as _;
 use tokio::net::TcpListener;
 use tokio::sync::{broadcast, watch};
 use tokio::task::JoinHandle;
-use tokio::time::{Instant, MissedTickBehavior};
 
 use crate::pb::{self, frame::Payload};
 use crate::pump::{DEFAULT_TICK_HZ, Pump};
@@ -208,6 +207,30 @@ async fn track_clients(
     }
 }
 
+/// Ticks `rate` times a second from its own thread; a tick not taken in time
+/// is skipped. tokio timers are no good here: on Windows they follow the
+/// 15.6 ms system clock, which caps the rate at 64 Hz, while
+/// [`std::thread::sleep`] uses a high-resolution timer.
+fn ticker(rate: u32) -> tokio::sync::mpsc::Receiver<()> {
+    let (tx, rx) = tokio::sync::mpsc::channel(1);
+    std::thread::Builder::new()
+        .name("acc-ticker".into())
+        .spawn(move || {
+            let period = Duration::from_secs(1) / rate;
+            let mut next = std::time::Instant::now();
+            while !matches!(tx.try_send(()), Err(tokio::sync::mpsc::error::TrySendError::Closed(()))) {
+                next += period;
+                let now = std::time::Instant::now();
+                match next.checked_duration_since(now) {
+                    Some(wait) => std::thread::sleep(wait),
+                    None => next = now, // fell behind: skip the missed ticks
+                }
+            }
+        })
+        .expect("cannot spawn the ticker thread");
+    rx
+}
+
 /// Ticks the pump at the recording rate until stopped.
 async fn poll(
     source: Box<dyn Source>,
@@ -233,11 +256,10 @@ async fn poll(
             None
         }
     });
-    let mut interval = tokio::time::interval_at(Instant::now(), Duration::from_secs(1) / rate);
-    interval.set_missed_tick_behavior(MissedTickBehavior::Skip);
+    let mut ticks = ticker(rate);
     loop {
         tokio::select! {
-            _ = interval.tick() => {}
+            tick = ticks.recv() => if tick.is_none() { break },
             _ = stop.wait_for(|s| *s) => break,
         }
         let out = pump.tick(std::time::Instant::now());
@@ -377,4 +399,21 @@ pub fn write_dump(dir: &Path, pages: &RawPages) -> anyhow::Result<()> {
         std::fs::write(dir.join(name), bytes).with_context(|| format!("write {name}"))?;
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// tokio timers gave 64 Hz on Windows.
+    #[tokio::test]
+    async fn ticker_keeps_the_recording_rate() {
+        let mut ticks = ticker(100);
+        let start = std::time::Instant::now();
+        for _ in 0..100 {
+            ticks.recv().await.unwrap();
+        }
+        let elapsed = start.elapsed();
+        assert!((Duration::from_millis(950)..Duration::from_millis(1300)).contains(&elapsed), "{elapsed:?}");
+    }
 }

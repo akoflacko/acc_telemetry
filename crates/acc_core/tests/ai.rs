@@ -157,7 +157,7 @@ async fn invalid_answer_is_retried_once() {
     let provider =
         OpenAiCompatible { base_url: format!("{}/v1", server.uri()), model: "m".into(), api_key: "k".into() };
     let answer = ai::analyze(&provider, &s).await.unwrap();
-    assert!(!answer.summary.is_empty());
+    assert_ne!(answer.summary, "");
     let requests = server.received_requests().await.unwrap();
     let retry: Value = serde_json::from_slice(&requests[1].body).unwrap();
     assert!(retry["messages"][1]["content"].as_str().unwrap().contains("rejected"));

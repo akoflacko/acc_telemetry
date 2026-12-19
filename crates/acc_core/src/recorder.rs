@@ -6,6 +6,13 @@
 //!   ACC may publish a few frames after the counter: the closed lap waits
 //!   (up to [`LAST_TIME_WAIT`]) for a new `iLastTime`, then falls back to the
 //!   last `iCurrentTime` seen.
+//! * ACC restarts the lap timer at the line up to a few frames before it
+//!   counts the lap, so the buffer is split where `iCurrentTime` restarts and
+//!   waits ([`COUNTER_WAIT_MS`]) for the counter. The line after an out lap
+//!   from the box (session start, return to the pits) is never counted: that
+//!   lap is reported without a time, numbered by the laps completed so far.
+//! * Returning to the pits from the menu drops the lap being driven and starts
+//!   an out lap.
 //! * Flags: out lap (started in the pit lane), in lap (ended in the pit lane),
 //!   pit (stopped in the box), invalid (`isValidLap` dropped), incomplete
 //!   (recording started mid-lap, or the position jumped).
@@ -26,6 +33,14 @@ pub const VALIDITY_GRACE_MS: i32 = 300;
 /// A position jump larger than this (fraction of a lap) means a teleport
 /// (back to the pits, restart): the lap is incomplete.
 pub const MAX_POSITION_GAP: f32 = 0.05;
+
+/// How long after the lap timer restarts `completedLaps` may still grow.
+pub const COUNTER_WAIT_MS: i32 = 1000;
+/// Shorter uncounted fragments are not laps.
+pub const MIN_UNCOUNTED_LAP_MS: i32 = 10_000;
+/// On timeout an unchanged `iLastTime` this close to the last sample is a
+/// repeated lap time, not a missing one.
+pub const REPEATED_TIME_TOLERANCE_MS: i32 = 200;
 
 /// The session a lap belongs to.
 #[derive(Debug, Clone, PartialEq)]
@@ -64,9 +79,10 @@ impl LapFlags {
 /// A finished lap.
 #[derive(Debug, Clone, PartialEq)]
 pub struct RecordedLap {
-    /// 1-based lap number in the session (`completedLaps` after the lap).
+    /// `completedLaps` after the lap: 1-based for counted laps; an out lap ACC
+    /// does not count has the number of the lap before it (0 at the start).
     pub lap_number: i32,
-    /// `iLastTime`, ms; `None` when ACC published none (e.g. aborted lap).
+    /// `iLastTime`, ms; `None` when ACC did not time the lap (uncounted out lap).
     pub lap_time_ms: Option<i32>,
     /// ms per sector; empty when the sectors were not all seen.
     pub sector_ms: Vec<i32>,
@@ -101,6 +117,49 @@ struct LapBuffer {
     conditions: lap::LapConditions,
 }
 
+impl LapBuffer {
+    /// Back in the pits without driving there (menu, teleport).
+    fn returned_to_pits(&self, g: &pb::Graphics) -> bool {
+        g.in_pit_lane
+            && !self.ended_in_pit_lane
+            && self
+                .last_pos
+                .is_some_and(|last| position_gap(last, g.normalized_car_position) > MAX_POSITION_GAP)
+    }
+
+    /// `iCurrentTime` started again: the car crossed the line.
+    fn timer_restarted(&self, g: &pb::Graphics) -> bool {
+        self.last_t_ms >= START_GRACE_MS && g.current_lap_ms < START_GRACE_MS
+    }
+
+    /// The finished lap; `sector_ms` holds the boundaries, turned into times
+    /// once the lap time is known.
+    fn into_lap(self, lap_number: i32) -> RecordedLap {
+        let flags = LapFlags {
+            valid: !self.invalid,
+            complete: self.started_at_line && !self.jumped && self.samples.t_ms.len() > 1,
+            out_lap: self.started_in_pit_lane,
+            in_lap: self.ended_in_pit_lane,
+            pit: self.pit,
+        };
+        RecordedLap {
+            lap_number,
+            lap_time_ms: None,
+            sector_ms: self.sector_starts,
+            flags,
+            conditions: self.conditions,
+            track_length_m: path_length(&self.samples),
+            samples: self.samples,
+        }
+    }
+}
+
+/// Distance between two positions, across the finish line if shorter.
+fn position_gap(a: f32, b: f32) -> f32 {
+    let d = (a - b).abs();
+    if d > 0.5 { 1.0 - d } else { d }
+}
+
 #[derive(Debug)]
 struct PendingLap {
     lap: RecordedLap,
@@ -120,6 +179,8 @@ pub struct Recorder {
     completed: Option<i32>,
     last_lap_ms: i32,
     buffer: Option<LapBuffer>,
+    /// The lap that ended when the timer restarted, not counted by ACC yet.
+    crossed: Option<LapBuffer>,
     pending: Option<PendingLap>,
 }
 
@@ -133,6 +194,7 @@ impl Recorder {
             completed: None,
             last_lap_ms: 0,
             buffer: None,
+            crossed: None,
             pending: None,
         }
     }
@@ -156,6 +218,7 @@ impl Recorder {
         let restarted = self.completed.is_some_and(|c| graphics.completed_laps < c);
         if self.session.as_ref() != Some(&meta) || restarted {
             self.finish_pending(&mut events, None);
+            self.report_uncounted(&mut events);
             self.buffer = None;
             self.completed = None;
             self.session = Some(meta.clone());
@@ -171,21 +234,36 @@ impl Recorder {
                 Duration::from_secs(u64::from(p.waited)) / self.sample_rate_hz >= LAST_TIME_WAIT
             });
             if fresh.is_some() || timed_out {
-                self.finish_pending(&mut events, fresh);
+                let repeated = self.pending.as_ref().is_some_and(|p| {
+                    (graphics.last_lap_ms - p.fallback_ms).abs() <= REPEATED_TIME_TOLERANCE_MS
+                });
+                let time = fresh.or_else(|| repeated.then_some(graphics.last_lap_ms));
+                self.finish_pending(&mut events, time);
             } else if let Some(p) = &mut self.pending {
                 p.waited += 1;
             }
         }
 
+        if self.buffer.as_ref().is_some_and(|b| b.returned_to_pits(graphics)) {
+            self.buffer = Some(self.start_buffer(graphics));
+        } else if self.buffer.as_ref().is_some_and(|b| b.timer_restarted(graphics)) {
+            self.report_uncounted(&mut events);
+            self.crossed = self.buffer.replace(self.start_buffer(graphics));
+        }
         match self.completed {
             Some(c) if graphics.completed_laps > c => {
-                if let Some(buffer) = self.buffer.take() {
+                // The line was seen already when the timer restarted; otherwise it is here.
+                let ended = match self.crossed.take() {
+                    Some(buffer) => Some(buffer),
+                    None => self.buffer.replace(self.start_buffer(graphics)),
+                };
+                if let Some(buffer) = ended {
                     self.close(buffer, graphics.completed_laps, &mut events);
                 }
-                self.buffer = Some(self.start_buffer(graphics));
             }
             None => self.buffer = Some(self.start_buffer(graphics)),
-            _ => {}
+            Some(_) if graphics.current_lap_ms >= COUNTER_WAIT_MS => self.report_uncounted(&mut events),
+            Some(_) => {}
         }
         self.completed = Some(graphics.completed_laps);
         if graphics.last_lap_ms > 0 && self.pending.is_none() {
@@ -207,32 +285,25 @@ impl Recorder {
         }
     }
 
+    /// Reports the lap that ended at the line without being counted, if any.
+    fn report_uncounted(&mut self, events: &mut Vec<RecorderEvent>) {
+        let Some(buffer) = self.crossed.take() else { return };
+        let t = &buffer.samples.t_ms;
+        let recorded_ms = t.last().zip(t.first()).map_or(0, |(last, first)| last - first);
+        if recorded_ms < MIN_UNCOUNTED_LAP_MS {
+            return;
+        }
+        self.finish_pending(events, None);
+        let lap = buffer.into_lap(self.completed.unwrap_or_default());
+        events.push(RecorderEvent::LapCompleted(Box::new(RecordedLap { sector_ms: Vec::new(), ..lap })));
+    }
+
     fn close(&mut self, buffer: LapBuffer, lap_number: i32, events: &mut Vec<RecorderEvent>) {
         // A lap still pending when the next one closes (very short lap): finish it.
         self.finish_pending(events, None);
-        let flags = LapFlags {
-            valid: !buffer.invalid,
-            complete: buffer.started_at_line && !buffer.jumped && buffer.samples.t_ms.len() > 1,
-            out_lap: buffer.started_in_pit_lane,
-            in_lap: buffer.ended_in_pit_lane,
-            pit: buffer.pit,
-        };
-        let track_length_m = path_length(&buffer.samples);
-        let lap = RecordedLap {
-            lap_number,
-            lap_time_ms: None,
-            sector_ms: buffer.sector_starts.clone(), // boundaries for now, turned into times on finish
-            flags,
-            conditions: buffer.conditions,
-            samples: buffer.samples,
-            track_length_m,
-        };
-        self.pending = Some(PendingLap {
-            lap,
-            previous_last_ms: self.last_lap_ms,
-            fallback_ms: buffer.last_t_ms,
-            waited: 0,
-        });
+        let fallback_ms = buffer.last_t_ms;
+        let lap = buffer.into_lap(lap_number);
+        self.pending = Some(PendingLap { lap, previous_last_ms: self.last_lap_ms, fallback_ms, waited: 0 });
     }
 
     fn finish_pending(&mut self, events: &mut Vec<RecorderEvent>, lap_time_ms: Option<i32>) {
@@ -253,6 +324,7 @@ impl Recorder {
     pub fn flush(&mut self) -> Vec<RecorderEvent> {
         let mut events = Vec::new();
         self.finish_pending(&mut events, None);
+        self.report_uncounted(&mut events);
         self.buffer = None;
         events
     }
@@ -262,15 +334,7 @@ fn append(b: &mut LapBuffer, p: &pb::Physics, g: &pb::Graphics) {
     let s = &mut b.samples;
     let t = g.current_lap_ms;
     let pos = g.normalized_car_position;
-    if let Some(last) = b.last_pos {
-        let mut d = (pos - last).abs();
-        if d > 0.5 {
-            d = 1.0 - d; // the finish line wrap
-        }
-        if d > MAX_POSITION_GAP {
-            b.jumped = true;
-        }
-    }
+    b.jumped |= b.last_pos.is_some_and(|last| position_gap(last, pos) > MAX_POSITION_GAP);
     b.last_pos = Some(pos);
     if g.current_sector != b.last_sector {
         if g.current_sector == b.last_sector + 1 {
@@ -349,10 +413,176 @@ pub fn path_length(s: &lap::LapSamples) -> f32 {
 mod tests {
     use super::*;
 
+    /// Replays a session shaped like one recorded in ACC (practice,
+    /// Monza): the numbers in the tests below are from that recording.
+    struct Game {
+        recorder: Recorder,
+        g: pb::Graphics,
+        laps: Vec<RecordedLap>,
+    }
+
+    impl Game {
+        fn new() -> Self {
+            let mut recorder = Recorder::new(100);
+            recorder.on_static(&pb::StaticInfo {
+                track: "monza".into(),
+                car_model: "bmw_m4_gt3".into(),
+                sector_count: 3,
+                ..Default::default()
+            });
+            let g = pb::Graphics { is_valid_lap: true, in_pit_lane: true, ..Default::default() };
+            Self { recorder, g, laps: Vec::new() }
+        }
+
+        fn push(&mut self) {
+            for event in self.recorder.push(&pb::Physics::default(), &self.g) {
+                if let RecorderEvent::LapCompleted(lap) = event {
+                    self.laps.push(*lap);
+                }
+            }
+        }
+
+        /// Drives to `pos`, reached at `t_ms` of the lap, in 10 ms steps.
+        fn drive(&mut self, pos: f32, t_ms: i32) {
+            let (p0, t0) = (self.g.normalized_car_position % 1.0, self.g.current_lap_ms);
+            let n = (t_ms - t0) / 10;
+            for i in 1..=n {
+                self.g.normalized_car_position = p0 + (pos - p0) * i as f32 / n as f32;
+                self.g.current_lap_ms = t0 + (t_ms - t0) * i / n;
+                self.g.current_sector = (self.g.normalized_car_position * 3.0).min(2.0) as i32;
+                self.push();
+            }
+        }
+
+        /// The line: the timer restarts, then two frames later ACC counts the
+        /// lap (`Some(iLastTime)`) or does not (`None`).
+        fn line(&mut self, counted: Option<i32>) {
+            self.g.current_lap_ms = 0;
+            self.g.normalized_car_position = 1.0;
+            self.g.is_valid_lap = true;
+            self.g.current_sector = 0;
+            self.push();
+            self.g.current_lap_ms = 7;
+            self.push();
+            if let Some(time) = counted {
+                self.g.completed_laps += 1;
+                self.g.last_lap_ms = time;
+            }
+            self.g.normalized_car_position = 0.0;
+            self.g.current_lap_ms = 20;
+            self.push();
+        }
+
+        fn pit_lane(&mut self, inside: bool) {
+            self.g.in_pit_lane = inside;
+        }
+
+        fn summary(&self) -> Vec<(i32, Option<i32>, LapFlags)> {
+            self.laps.iter().map(|l| (l.lap_number, l.lap_time_ms, l.flags)).collect()
+        }
+    }
+
+    const CLEAN: LapFlags =
+        LapFlags { valid: true, complete: true, out_lap: false, in_lap: false, pit: false };
+
+    /// The line after an out lap restarts the timer without counting a lap.
+    #[test]
+    fn uncounted_out_lap_is_separate_from_the_first_timed_lap() {
+        let mut game = Game::new();
+        game.g.normalized_car_position = 0.0405;
+        game.drive(0.057, 32_220);
+        game.pit_lane(false);
+        game.drive(0.999, 150_840);
+        game.line(None);
+        game.drive(0.999, 113_870);
+        game.line(Some(113_877));
+        game.drive(0.1, 10_000);
+        assert_eq!(
+            game.summary(),
+            vec![(0, None, LapFlags { out_lap: true, ..CLEAN }), (1, Some(113_877), CLEAN)]
+        );
+        // The frames after the restart belong to the next lap, or the delta at the line breaks.
+        let lap = &game.laps[1];
+        assert_eq!((lap.samples.t_ms[0], lap.samples.t_ms.last()), (0, Some(&113_870)));
+        assert_eq!(lap.sector_ms.iter().sum::<i32>(), 113_877);
+    }
+
+    /// Track limits, back to the pits from the menu, out again: the aborted
+    /// lap is dropped and the next timed lap is clean.
+    #[test]
+    fn return_to_the_pits_starts_an_out_lap() {
+        let mut game = Game::new();
+        game.pit_lane(false);
+        game.drive(0.999, 113_870);
+        game.line(Some(113_877));
+        game.drive(0.715, 84_200);
+        game.g.is_valid_lap = false;
+        game.drive(0.7157, 84_300);
+        game.pit_lane(true);
+        game.g.normalized_car_position = 0.0405;
+        game.g.current_lap_ms = 93_102;
+        game.push();
+        game.drive(0.057, 113_095);
+        game.pit_lane(false);
+        game.drive(0.999, 229_020);
+        game.line(None);
+        game.drive(0.999, 113_240);
+        game.line(Some(113_245));
+        game.drive(0.1, 10_000);
+        let out = LapFlags { valid: false, complete: false, out_lap: true, ..CLEAN };
+        assert_eq!(
+            game.summary(),
+            vec![(1, Some(113_877), CLEAN), (1, None, out), (2, Some(113_245), CLEAN)]
+        );
+    }
+
+    /// An invalid lap that ends in the pit lane, then a stop in the box,
+    /// which is after the line at Monza.
+    #[test]
+    fn in_lap_and_pit_stop() {
+        let mut game = Game::new();
+        game.pit_lane(false);
+        game.drive(0.507, 62_390);
+        game.g.is_valid_lap = false;
+        game.drive(0.985, 142_120);
+        game.pit_lane(true);
+        game.drive(0.9999, 148_130);
+        game.line(Some(148_140));
+        game.drive(0.0405, 49_930);
+        game.g.in_pit = true;
+        game.drive(0.0405, 83_890);
+        game.g.in_pit = false;
+        game.drive(0.057, 98_110);
+        game.pit_lane(false);
+        game.drive(0.999, 220_000);
+        game.line(Some(220_010));
+        game.drive(0.1, 10_000);
+        assert_eq!(
+            game.summary(),
+            vec![
+                (1, Some(148_140), LapFlags { valid: false, in_lap: true, ..CLEAN }),
+                (2, Some(220_010), LapFlags { out_lap: true, pit: true, ..CLEAN }),
+            ]
+        );
+    }
+
+    /// Two laps with the same time: `iLastTime` does not change.
+    #[test]
+    fn repeated_lap_time() {
+        let mut game = Game::new();
+        game.pit_lane(false);
+        for _ in 0..2 {
+            game.drive(0.999, 113_870);
+            game.line(Some(113_877));
+        }
+        game.drive(0.1, 10_000);
+        assert_eq!(game.summary(), vec![(1, Some(113_877), CLEAN), (2, Some(113_877), CLEAN)]);
+    }
+
     #[test]
     fn sector_times_from_boundaries() {
         assert_eq!(sector_times(&[30_000, 65_000], Some(100_000), 3), vec![30_000, 35_000, 35_000]);
-        assert!(sector_times(&[30_000], Some(100_000), 3).is_empty(), "a sector missed");
-        assert!(sector_times(&[30_000, 65_000], None, 3).is_empty());
+        assert_eq!(sector_times(&[30_000], Some(100_000), 3), Vec::<i32>::new(), "a sector missed");
+        assert_eq!(sector_times(&[30_000, 65_000], None, 3), Vec::<i32>::new());
     }
 }

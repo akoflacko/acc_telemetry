@@ -7,3 +7,6 @@ app/.idea/
 *.iml
 .DS_Store
 __pycache__/
+# Local recordings of real sessions
+/*.acclog
+/*.sqlite*

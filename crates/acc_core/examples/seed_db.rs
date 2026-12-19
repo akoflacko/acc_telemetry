@@ -14,21 +14,24 @@ use acc_core::store::{SessionSource, Store};
 fn main() -> anyhow::Result<()> {
     let mut args = std::env::args().skip(1);
     let db = PathBuf::from(args.next().ok_or_else(|| anyhow::anyhow!("usage: seed_db DB [SESSION_LOG]"))?);
-    let log = args.next().map_or_else(
+    let log = args.next();
+    let source = if log.is_some() { SessionSource::Live } else { SessionSource::Mock };
+    let log = log.map_or_else(
         || PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/sessions/mock_session.acclog"),
         PathBuf::from,
     );
     let mut store = Store::open(&db)?;
-    let mut recorder = Recorder::new(10);
     let (mut session, mut laps) = (0, 0);
-    for entry in session_log::read(&log)? {
+    let entries = session_log::read(&log)?;
+    let mut recorder = Recorder::new(session_log::sample_rate_hz(&entries));
+    for entry in entries {
         match entry {
             LogEntry::Static(s) => recorder.on_static(&s),
             LogEntry::Sample(p, g) => {
                 for event in recorder.push(&p, &g) {
                     match event {
                         RecorderEvent::SessionStarted(meta) => {
-                            session = store.insert_session(&meta, SessionSource::Mock)?;
+                            session = store.insert_session(&meta, source)?;
                         }
                         RecorderEvent::LapCompleted(lap) => {
                             store.insert_lap(session, &lap)?;

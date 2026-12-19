@@ -101,3 +101,25 @@ pub fn read(path: &Path) -> anyhow::Result<Vec<LogEntry>> {
     }
     Ok(entries)
 }
+
+/// Sample rate of a log, Hz (to the nearest 10), from the lap timer.
+#[must_use]
+pub fn sample_rate_hz(entries: &[LogEntry]) -> u32 {
+    let times = entries.iter().filter_map(|e| match e {
+        LogEntry::Sample(_, g) => Some(g.current_lap_ms),
+        LogEntry::Static(_) => None,
+    });
+    let (mut total_ms, mut count, mut previous) = (0i64, 0i64, 0);
+    for t in times {
+        // Skips the timer standing still before a lap, restarts and gaps.
+        if previous > 0 && (0..=500).contains(&(t - previous)) {
+            total_ms += i64::from(t - previous);
+            count += 1;
+        }
+        previous = t;
+    }
+    if total_ms == 0 {
+        return 100;
+    }
+    ((count * 1000) as f64 / total_ms as f64 / 10.0).round().max(1.0) as u32 * 10
+}
