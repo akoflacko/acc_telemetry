@@ -6,3 +6,4 @@ app/.flutter-plugins-dependencies
 app/.idea/
 *.iml
 .DS_Store
+__pycache__/
