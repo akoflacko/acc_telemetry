@@ -1,16 +1,23 @@
 import 'package:acc_desktop/src/core/format.dart';
+import 'package:acc_desktop/src/core/lap_label.dart';
 import 'package:acc_desktop/src/core/palette.dart';
+import 'package:acc_desktop/src/core/qr_code.dart';
 import 'package:acc_desktop/src/core/selected.dart';
 import 'package:acc_desktop/src/feature/engine/controller/engine_controller.dart';
 import 'package:acc_desktop/src/feature/engine/domain/engine.dart';
 import 'package:acc_desktop/src/feature/engine/widget/status_view.dart';
+import 'package:acc_desktop/src/feature/laps/controller/home_controller.dart';
+import 'package:acc_shared/acc_shared.dart';
 import 'package:flutter/material.dart';
 
-/// Home: connection to ACC and to the phone, live values.
+/// Home: connection to ACC and the phone (with a QR code to connect), the best
+/// lap of the selected track + car with its map and sectors, the theoretical
+/// best, the last session, and live values while driving.
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({required this.controller, super.key});
+  const HomeScreen({required this.controller, required this.home, super.key});
 
   final EngineController controller;
+  final HomeController home;
 
   Widget _sel<T>(T Function(EngineViewState s) selector, Widget Function(BuildContext, T) builder) =>
       Selected<EngineViewState, T>(controller: controller, selector: selector, builder: builder);
@@ -32,20 +39,27 @@ class HomeScreen extends StatelessWidget {
               (_, v) => _AccCard(status: v.$1, error: v.$2, controller: controller),
             ),
           ),
-          SizedBox(width: 360, child: _sel((s) => s.status, (_, s) => _PhoneCard(status: s))),
+          SizedBox(width: 520, child: _sel((s) => s.status, (_, s) => _PhoneCard(status: s))),
         ],
       ),
       const SizedBox(height: 16),
       _sel((s) => s.live, (_, live) => live == null ? const SizedBox.shrink() : _LiveCard(live: live)),
+      const SizedBox(height: 16),
+      Selected<HomeState, HomeState>(
+        controller: home,
+        selector: (s) => s,
+        builder: (_, s) => _Overview(state: s, home: home),
+      ),
     ],
   );
 }
 
 class _Card extends StatelessWidget {
-  const _Card({required this.title, required this.children});
+  const _Card({required this.title, required this.children, this.trailing});
 
   final String title;
   final List<Widget> children;
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) => Card(
@@ -54,7 +68,14 @@ class _Card extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: const TextStyle(color: Palette.textDim, fontSize: 13)),
+          Row(
+            children: [
+              Expanded(
+                child: Text(title, style: const TextStyle(color: Palette.textDim, fontSize: 13)),
+              ),
+              ?trailing,
+            ],
+          ),
           const SizedBox(height: 10),
           ...children,
         ],
@@ -114,23 +135,48 @@ class _PhoneCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (color, label) = phoneLabel(status);
+    final ip = status.localIps.firstOrNull;
     return _Card(
       title: 'Телефон (WebSocket)',
       children: [
-        StatusPill(color: color, label: label),
-        const SizedBox(height: 10),
-        if (status.isRunning)
-          for (final ip in status.localIps)
-            SelectableText(
-              '$ip:${status.wsPort}',
-              style: const TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-                fontFeatures: [FontFeature.tabularFigures()],
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  StatusPill(color: color, label: label),
+                  const SizedBox(height: 10),
+                  if (status.isRunning) ...[
+                    for (final ip in status.localIps)
+                      SelectableText(
+                        '$ip:${status.wsPort}',
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600,
+                          fontFeatures: [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Отсканируйте QR-код в приложении на телефоне,\nчтобы подключиться автоматически.',
+                      style: TextStyle(color: Palette.textDim, fontSize: 12),
+                    ),
+                  ] else
+                    const Text(
+                      'Запустите движок, чтобы телефон мог подключиться',
+                      style: TextStyle(color: Palette.textDim),
+                    ),
+                ],
               ),
-            )
-        else
-          const Text('Запустите движок, чтобы телефон мог подключиться', style: TextStyle(color: Palette.textDim)),
+            ),
+            if (status.isRunning && ip != null) ...[
+              const SizedBox(width: 12),
+              QrCodeView(key: const ValueKey('qr'), data: 'ws://$ip:${status.wsPort}/', size: 150),
+            ],
+          ],
+        ),
       ],
     );
   }
@@ -143,7 +189,7 @@ class _LiveCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _Card(
-    title: live.track.isEmpty ? 'Телеметрия' : '${live.track} · ${live.carModel}',
+    title: live.track.isEmpty ? 'Телеметрия' : 'В эфире: ${live.track} · ${live.carModel}',
     children: [
       Wrap(
         spacing: 32,
@@ -165,10 +211,11 @@ class _LiveCard extends StatelessWidget {
 }
 
 class _Value extends StatelessWidget {
-  const _Value(this.label, this.value);
+  const _Value(this.label, this.value, {this.color});
 
   final String label;
   final String value;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -177,8 +224,116 @@ class _Value extends StatelessWidget {
       Text(label, style: const TextStyle(color: Palette.textDim, fontSize: 12)),
       Text(
         value,
-        style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, fontFeatures: [FontFeature.tabularFigures()]),
+        style: TextStyle(
+          fontSize: 22,
+          fontWeight: FontWeight.w700,
+          color: color,
+          fontFeatures: const [FontFeature.tabularFigures()],
+        ),
       ),
     ],
   );
+}
+
+class _Overview extends StatelessWidget {
+  const _Overview({required this.state, required this.home});
+
+  final HomeState state;
+  final HomeController home;
+
+  @override
+  Widget build(BuildContext context) {
+    final o = state.overview;
+    final pairPicker = DropdownButton<TrackCar?>(
+      key: const ValueKey('pair'),
+      value: state.pairs.contains(state.pair) ? state.pair : null,
+      hint: const Text('Трасса и машина'),
+      underline: const SizedBox.shrink(),
+      items: [for (final p in state.pairs) DropdownMenuItem(value: p, child: Text('${p.track} · ${p.carModel}'))],
+      onChanged: home.selectPair,
+    );
+    if (state.error != null) {
+      return _Card(
+        title: 'Лучший круг',
+        children: [Text(state.error!, style: const TextStyle(color: Palette.red))],
+      );
+    }
+    if (o == null) {
+      return _Card(
+        title: 'Лучший круг',
+        trailing: state.loading
+            ? const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2))
+            : null,
+        children: const [
+          Text(
+            'Пока нет записанных кругов. Запустите движок и проедьте несколько кругов — они сохранятся автоматически.',
+            style: TextStyle(color: Palette.textDim),
+          ),
+        ],
+      );
+    }
+    final best = o.bestLap;
+    final theory = o.bySegments ?? o.bySectors;
+    final gap = o.gapToTheoretical;
+    return _Card(
+      title: 'Лучший круг · ${o.trackName}',
+      trailing: pairPicker,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: 360,
+              height: 260,
+              child: o.mapX.isEmpty
+                  ? const Center(
+                      child: Text('Нет карты', style: TextStyle(color: Palette.textDim)),
+                    )
+                  : TrackMap(x: o.mapX, z: o.mapZ),
+            ),
+            const SizedBox(width: 24),
+            Expanded(
+              child: Wrap(
+                spacing: 32,
+                runSpacing: 16,
+                children: [
+                  _Value('Лучший круг', formatLapTime(best?.lapTime), color: Palette.green),
+                  for (final (i, s) in (best?.sectors ?? const <Duration>[]).indexed)
+                    _Value('S${i + 1}', formatLapTime(s).replaceFirst('0:', '')),
+                  _Value('Теоретический лучший', formatLapTime(theory?.total)),
+                  _Value(
+                    'Отставание от теоретического',
+                    gap == null ? '—' : formatDeltaTime(gap),
+                    color: Palette.amber,
+                  ),
+                  if (o.bySectors case final t?) _Value('Теор. по секторам', formatLapTime(t.total)),
+                  if (best != null)
+                    _Value(
+                      'Условия',
+                      '${best.conditions.airTemp.round()}° / ${best.conditions.roadTemp.round()}° · ${best.conditions.grip}',
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        if (o.lastSession case final s?) ...[
+          const SizedBox(height: 16),
+          Text(
+            'Последняя сессия: ${formatDateTime(s.startedAt)} · ${s.sessionType} · кругов: ${o.lastSessionLaps.length}',
+            style: const TextStyle(color: Palette.textDim),
+          ),
+          const SizedBox(height: 6),
+          for (final lap in o.lastSessionLaps.take(12))
+            Text(
+              lapLabel(lap),
+              style: TextStyle(
+                color: lap.isBest ? Palette.green : (lap.flags.isClean ? Palette.text : Palette.textDim),
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+        ],
+      ],
+    );
+  }
 }

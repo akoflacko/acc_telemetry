@@ -52,6 +52,8 @@ dependencies = [
  "acc_core",
  "anyhow",
  "flutter_rust_bridge",
+ "serde_json",
+ "tempfile",
  "tokio",
  "tracing",
  "tracing-subscriber",

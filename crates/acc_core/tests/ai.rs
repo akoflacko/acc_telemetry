@@ -1,7 +1,7 @@
 //! AI requests against a mock HTTP server: request building, answer parsing,
-#![allow(clippy::items_after_statements)]
 //! the retry, provider errors, the summary contents and the cache.
 
+#![allow(clippy::items_after_statements)]
 use std::time::Duration;
 
 use acc_core::ai::{

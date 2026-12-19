@@ -3,7 +3,11 @@
 
 // ignore_for_file: unused_import, unused_element, unnecessary_import, duplicate_ignore, invalid_use_of_internal_member, annotate_overrides, non_constant_identifier_names, curly_braces_in_flow_control_structures, prefer_const_literals_to_create_immutables, unused_field
 
+import 'api/ai.dart';
+import 'api/analysis.dart';
 import 'api/engine.dart';
+import 'api/laps.dart';
+import 'api/settings.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'frb_generated.dart';
@@ -62,7 +66,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => 2080842842;
+  int get rustContentHash => -1071663929;
 
   static const kDefaultExternalLibraryLoaderConfig = ExternalLibraryLoaderConfig(
     stem: 'acc_desktop_api',
@@ -73,21 +77,79 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
 }
 
 abstract class RustLibApi extends BaseApi {
+  Future<AiOutcomeDto> crateApiAiAiAnalyze({
+    required PlatformInt64 lapId,
+    PlatformInt64? referenceId,
+    required bool refresh,
+  });
+
+  Future<AiTextOutcomeDto> crateApiAiAiAsk({
+    required PlatformInt64 lapId,
+    PlatformInt64? referenceId,
+    required String question,
+  });
+
+  Future<AiPreviewDto> crateApiAiAiPreview({required PlatformInt64 lapId, PlatformInt64? referenceId});
+
+  Future<LapAnalysisDto> crateApiAnalysisAnalyzeLap({required PlatformInt64 lapId, PlatformInt64? referenceId});
+
+  Future<void> crateApiSettingsClearApiKey({required String provider});
+
+  Future<void> crateApiLapsDeleteLap({required PlatformInt64 lapId});
+
   Stream<EngineStatusDto> crateApiEngineEngineStatusStream();
+
+  Future<void> crateApiLapsExportLap({required PlatformInt64 lapId, required String path});
+
+  Future<LapDto?> crateApiLapsGetLap({required PlatformInt64 lapId});
+
+  Future<ImportResultDto> crateApiLapsImportLap({required String path, required String track, String? carModel});
 
   Future<void> crateApiEngineInitApp();
 
+  Stream<LapEventDto> crateApiLapsLapEventsStream();
+
+  Future<LapFilterDto> crateApiLapsLapFilterDtoDefault();
+
+  Future<List<LapDto>> crateApiLapsListLaps({required LapFilterDto filter});
+
+  Future<List<SessionDto>> crateApiLapsListSessions({required int limit});
+
   Stream<LiveTelemetryDto> crateApiEngineLiveTelemetryStream();
+
+  Future<AiSettingsDto> crateApiSettingsLoadAiSettings();
+
+  Future<AnalysisSettingsDto> crateApiSettingsLoadAnalysisSettings();
 
   Future<EngineSettings> crateApiEngineLoadSettings();
 
   Future<void> crateApiEngineOpenDatabase({required String path});
 
+  Future<OverviewDto> crateApiAnalysisOverview({required String track, required String carModel});
+
+  Future<ProgressDto> crateApiAnalysisProgress({required String track, required String carModel});
+
+  Future<void> crateApiSettingsSaveAiSettings({
+    required String provider,
+    required String model,
+    required String baseUrl,
+  });
+
+  Future<void> crateApiSettingsSaveAnalysisSettings({required AnalysisSettingsDto settings});
+
   Future<void> crateApiEngineSaveSettings({required EngineSettings settings});
+
+  Future<void> crateApiSettingsSelectAiProvider({required String provider});
+
+  Future<void> crateApiSettingsSetApiKey({required String provider, required String key});
+
+  Future<void> crateApiLapsSetLapNotes({required PlatformInt64 lapId, String? setupName, String? note});
 
   Future<void> crateApiEngineStartEngine({required EngineSettings settings});
 
   Future<void> crateApiEngineStopEngine();
+
+  Future<List<TrackCarDto>> crateApiLapsTrackCarPairs();
 }
 
 class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
@@ -99,6 +161,140 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   });
 
   @override
+  Future<AiOutcomeDto> crateApiAiAiAnalyze({
+    required PlatformInt64 lapId,
+    PlatformInt64? referenceId,
+    required bool refresh,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(lapId, serializer);
+          sse_encode_opt_box_autoadd_i_64(referenceId, serializer);
+          sse_encode_bool(refresh, serializer);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 1, port: port_);
+        },
+        codec: SseCodec(decodeSuccessData: sse_decode_ai_outcome_dto, decodeErrorData: sse_decode_AnyhowException),
+        constMeta: kCrateApiAiAiAnalyzeConstMeta,
+        argValues: [lapId, referenceId, refresh],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiAiAiAnalyzeConstMeta =>
+      const TaskConstMeta(debugName: "ai_analyze", argNames: ["lapId", "referenceId", "refresh"]);
+
+  @override
+  Future<AiTextOutcomeDto> crateApiAiAiAsk({
+    required PlatformInt64 lapId,
+    PlatformInt64? referenceId,
+    required String question,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(lapId, serializer);
+          sse_encode_opt_box_autoadd_i_64(referenceId, serializer);
+          sse_encode_String(question, serializer);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 2, port: port_);
+        },
+        codec: SseCodec(decodeSuccessData: sse_decode_ai_text_outcome_dto, decodeErrorData: sse_decode_AnyhowException),
+        constMeta: kCrateApiAiAiAskConstMeta,
+        argValues: [lapId, referenceId, question],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiAiAiAskConstMeta =>
+      const TaskConstMeta(debugName: "ai_ask", argNames: ["lapId", "referenceId", "question"]);
+
+  @override
+  Future<AiPreviewDto> crateApiAiAiPreview({required PlatformInt64 lapId, PlatformInt64? referenceId}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(lapId, serializer);
+          sse_encode_opt_box_autoadd_i_64(referenceId, serializer);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 3, port: port_);
+        },
+        codec: SseCodec(decodeSuccessData: sse_decode_ai_preview_dto, decodeErrorData: sse_decode_AnyhowException),
+        constMeta: kCrateApiAiAiPreviewConstMeta,
+        argValues: [lapId, referenceId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiAiAiPreviewConstMeta =>
+      const TaskConstMeta(debugName: "ai_preview", argNames: ["lapId", "referenceId"]);
+
+  @override
+  Future<LapAnalysisDto> crateApiAnalysisAnalyzeLap({required PlatformInt64 lapId, PlatformInt64? referenceId}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(lapId, serializer);
+          sse_encode_opt_box_autoadd_i_64(referenceId, serializer);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 4, port: port_);
+        },
+        codec: SseCodec(decodeSuccessData: sse_decode_lap_analysis_dto, decodeErrorData: sse_decode_AnyhowException),
+        constMeta: kCrateApiAnalysisAnalyzeLapConstMeta,
+        argValues: [lapId, referenceId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiAnalysisAnalyzeLapConstMeta =>
+      const TaskConstMeta(debugName: "analyze_lap", argNames: ["lapId", "referenceId"]);
+
+  @override
+  Future<void> crateApiSettingsClearApiKey({required String provider}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(provider, serializer);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 5, port: port_);
+        },
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
+        constMeta: kCrateApiSettingsClearApiKeyConstMeta,
+        argValues: [provider],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiSettingsClearApiKeyConstMeta =>
+      const TaskConstMeta(debugName: "clear_api_key", argNames: ["provider"]);
+
+  @override
+  Future<void> crateApiLapsDeleteLap({required PlatformInt64 lapId}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(lapId, serializer);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 6, port: port_);
+        },
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
+        constMeta: kCrateApiLapsDeleteLapConstMeta,
+        argValues: [lapId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiLapsDeleteLapConstMeta =>
+      const TaskConstMeta(debugName: "delete_lap", argNames: ["lapId"]);
+
+  @override
   Stream<EngineStatusDto> crateApiEngineEngineStatusStream() {
     final sink = RustStreamSink<EngineStatusDto>();
     unawaited(
@@ -107,7 +303,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           callFfi: (port_) {
             final serializer = SseSerializer(generalizedFrbRustBinding);
             sse_encode_StreamSink_engine_status_dto_Sse(sink, serializer);
-            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 1, port: port_);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 7, port: port_);
           },
           codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
           constMeta: kCrateApiEngineEngineStatusStreamConstMeta,
@@ -123,12 +319,77 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "engine_status_stream", argNames: ["sink"]);
 
   @override
+  Future<void> crateApiLapsExportLap({required PlatformInt64 lapId, required String path}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(lapId, serializer);
+          sse_encode_String(path, serializer);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 8, port: port_);
+        },
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
+        constMeta: kCrateApiLapsExportLapConstMeta,
+        argValues: [lapId, path],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiLapsExportLapConstMeta =>
+      const TaskConstMeta(debugName: "export_lap", argNames: ["lapId", "path"]);
+
+  @override
+  Future<LapDto?> crateApiLapsGetLap({required PlatformInt64 lapId}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(lapId, serializer);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 9, port: port_);
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_box_autoadd_lap_dto,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiLapsGetLapConstMeta,
+        argValues: [lapId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiLapsGetLapConstMeta => const TaskConstMeta(debugName: "get_lap", argNames: ["lapId"]);
+
+  @override
+  Future<ImportResultDto> crateApiLapsImportLap({required String path, required String track, String? carModel}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(path, serializer);
+          sse_encode_String(track, serializer);
+          sse_encode_opt_String(carModel, serializer);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 10, port: port_);
+        },
+        codec: SseCodec(decodeSuccessData: sse_decode_import_result_dto, decodeErrorData: sse_decode_AnyhowException),
+        constMeta: kCrateApiLapsImportLapConstMeta,
+        argValues: [path, track, carModel],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiLapsImportLapConstMeta =>
+      const TaskConstMeta(debugName: "import_lap", argNames: ["path", "track", "carModel"]);
+
+  @override
   Future<void> crateApiEngineInitApp() {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 2, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 11, port: port_);
         },
         codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
         constMeta: kCrateApiEngineInitAppConstMeta,
@@ -141,6 +402,88 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TaskConstMeta get kCrateApiEngineInitAppConstMeta => const TaskConstMeta(debugName: "init_app", argNames: []);
 
   @override
+  Stream<LapEventDto> crateApiLapsLapEventsStream() {
+    final sink = RustStreamSink<LapEventDto>();
+    unawaited(
+      handler.executeNormal(
+        NormalTask(
+          callFfi: (port_) {
+            final serializer = SseSerializer(generalizedFrbRustBinding);
+            sse_encode_StreamSink_lap_event_dto_Sse(sink, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 12, port: port_);
+          },
+          codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
+          constMeta: kCrateApiLapsLapEventsStreamConstMeta,
+          argValues: [sink],
+          apiImpl: this,
+        ),
+      ),
+    );
+    return sink.stream;
+  }
+
+  TaskConstMeta get kCrateApiLapsLapEventsStreamConstMeta =>
+      const TaskConstMeta(debugName: "lap_events_stream", argNames: ["sink"]);
+
+  @override
+  Future<LapFilterDto> crateApiLapsLapFilterDtoDefault() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 13, port: port_);
+        },
+        codec: SseCodec(decodeSuccessData: sse_decode_lap_filter_dto, decodeErrorData: null),
+        constMeta: kCrateApiLapsLapFilterDtoDefaultConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiLapsLapFilterDtoDefaultConstMeta =>
+      const TaskConstMeta(debugName: "lap_filter_dto_default", argNames: []);
+
+  @override
+  Future<List<LapDto>> crateApiLapsListLaps({required LapFilterDto filter}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_box_autoadd_lap_filter_dto(filter, serializer);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 14, port: port_);
+        },
+        codec: SseCodec(decodeSuccessData: sse_decode_list_lap_dto, decodeErrorData: sse_decode_AnyhowException),
+        constMeta: kCrateApiLapsListLapsConstMeta,
+        argValues: [filter],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiLapsListLapsConstMeta => const TaskConstMeta(debugName: "list_laps", argNames: ["filter"]);
+
+  @override
+  Future<List<SessionDto>> crateApiLapsListSessions({required int limit}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_u_32(limit, serializer);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 15, port: port_);
+        },
+        codec: SseCodec(decodeSuccessData: sse_decode_list_session_dto, decodeErrorData: sse_decode_AnyhowException),
+        constMeta: kCrateApiLapsListSessionsConstMeta,
+        argValues: [limit],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiLapsListSessionsConstMeta =>
+      const TaskConstMeta(debugName: "list_sessions", argNames: ["limit"]);
+
+  @override
   Stream<LiveTelemetryDto> crateApiEngineLiveTelemetryStream() {
     final sink = RustStreamSink<LiveTelemetryDto>();
     unawaited(
@@ -149,7 +492,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           callFfi: (port_) {
             final serializer = SseSerializer(generalizedFrbRustBinding);
             sse_encode_StreamSink_live_telemetry_dto_Sse(sink, serializer);
-            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 3, port: port_);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 16, port: port_);
           },
           codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
           constMeta: kCrateApiEngineLiveTelemetryStreamConstMeta,
@@ -165,12 +508,53 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "live_telemetry_stream", argNames: ["sink"]);
 
   @override
+  Future<AiSettingsDto> crateApiSettingsLoadAiSettings() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 17, port: port_);
+        },
+        codec: SseCodec(decodeSuccessData: sse_decode_ai_settings_dto, decodeErrorData: sse_decode_AnyhowException),
+        constMeta: kCrateApiSettingsLoadAiSettingsConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiSettingsLoadAiSettingsConstMeta =>
+      const TaskConstMeta(debugName: "load_ai_settings", argNames: []);
+
+  @override
+  Future<AnalysisSettingsDto> crateApiSettingsLoadAnalysisSettings() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 18, port: port_);
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_analysis_settings_dto,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiSettingsLoadAnalysisSettingsConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiSettingsLoadAnalysisSettingsConstMeta =>
+      const TaskConstMeta(debugName: "load_analysis_settings", argNames: []);
+
+  @override
   Future<EngineSettings> crateApiEngineLoadSettings() {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 4, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 19, port: port_);
         },
         codec: SseCodec(decodeSuccessData: sse_decode_engine_settings, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiEngineLoadSettingsConstMeta,
@@ -190,7 +574,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(path, serializer);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 5, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 20, port: port_);
         },
         codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiEngineOpenDatabaseConstMeta,
@@ -204,13 +588,101 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "open_database", argNames: ["path"]);
 
   @override
+  Future<OverviewDto> crateApiAnalysisOverview({required String track, required String carModel}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(track, serializer);
+          sse_encode_String(carModel, serializer);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 21, port: port_);
+        },
+        codec: SseCodec(decodeSuccessData: sse_decode_overview_dto, decodeErrorData: sse_decode_AnyhowException),
+        constMeta: kCrateApiAnalysisOverviewConstMeta,
+        argValues: [track, carModel],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiAnalysisOverviewConstMeta =>
+      const TaskConstMeta(debugName: "overview", argNames: ["track", "carModel"]);
+
+  @override
+  Future<ProgressDto> crateApiAnalysisProgress({required String track, required String carModel}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(track, serializer);
+          sse_encode_String(carModel, serializer);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 22, port: port_);
+        },
+        codec: SseCodec(decodeSuccessData: sse_decode_progress_dto, decodeErrorData: sse_decode_AnyhowException),
+        constMeta: kCrateApiAnalysisProgressConstMeta,
+        argValues: [track, carModel],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiAnalysisProgressConstMeta =>
+      const TaskConstMeta(debugName: "progress", argNames: ["track", "carModel"]);
+
+  @override
+  Future<void> crateApiSettingsSaveAiSettings({
+    required String provider,
+    required String model,
+    required String baseUrl,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(provider, serializer);
+          sse_encode_String(model, serializer);
+          sse_encode_String(baseUrl, serializer);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 23, port: port_);
+        },
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
+        constMeta: kCrateApiSettingsSaveAiSettingsConstMeta,
+        argValues: [provider, model, baseUrl],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiSettingsSaveAiSettingsConstMeta =>
+      const TaskConstMeta(debugName: "save_ai_settings", argNames: ["provider", "model", "baseUrl"]);
+
+  @override
+  Future<void> crateApiSettingsSaveAnalysisSettings({required AnalysisSettingsDto settings}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_box_autoadd_analysis_settings_dto(settings, serializer);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 24, port: port_);
+        },
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
+        constMeta: kCrateApiSettingsSaveAnalysisSettingsConstMeta,
+        argValues: [settings],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiSettingsSaveAnalysisSettingsConstMeta =>
+      const TaskConstMeta(debugName: "save_analysis_settings", argNames: ["settings"]);
+
+  @override
   Future<void> crateApiEngineSaveSettings({required EngineSettings settings}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_box_autoadd_engine_settings(settings, serializer);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 6, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 25, port: port_);
         },
         codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiEngineSaveSettingsConstMeta,
@@ -224,13 +696,76 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "save_settings", argNames: ["settings"]);
 
   @override
+  Future<void> crateApiSettingsSelectAiProvider({required String provider}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(provider, serializer);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 26, port: port_);
+        },
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
+        constMeta: kCrateApiSettingsSelectAiProviderConstMeta,
+        argValues: [provider],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiSettingsSelectAiProviderConstMeta =>
+      const TaskConstMeta(debugName: "select_ai_provider", argNames: ["provider"]);
+
+  @override
+  Future<void> crateApiSettingsSetApiKey({required String provider, required String key}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(provider, serializer);
+          sse_encode_String(key, serializer);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 27, port: port_);
+        },
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
+        constMeta: kCrateApiSettingsSetApiKeyConstMeta,
+        argValues: [provider, key],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiSettingsSetApiKeyConstMeta =>
+      const TaskConstMeta(debugName: "set_api_key", argNames: ["provider", "key"]);
+
+  @override
+  Future<void> crateApiLapsSetLapNotes({required PlatformInt64 lapId, String? setupName, String? note}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(lapId, serializer);
+          sse_encode_opt_String(setupName, serializer);
+          sse_encode_opt_String(note, serializer);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 28, port: port_);
+        },
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
+        constMeta: kCrateApiLapsSetLapNotesConstMeta,
+        argValues: [lapId, setupName, note],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiLapsSetLapNotesConstMeta =>
+      const TaskConstMeta(debugName: "set_lap_notes", argNames: ["lapId", "setupName", "note"]);
+
+  @override
   Future<void> crateApiEngineStartEngine({required EngineSettings settings}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_box_autoadd_engine_settings(settings, serializer);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 7, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 29, port: port_);
         },
         codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiEngineStartEngineConstMeta,
@@ -249,7 +784,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 8, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 30, port: port_);
         },
         codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
         constMeta: kCrateApiEngineStopEngineConstMeta,
@@ -261,6 +796,25 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   TaskConstMeta get kCrateApiEngineStopEngineConstMeta => const TaskConstMeta(debugName: "stop_engine", argNames: []);
 
+  @override
+  Future<List<TrackCarDto>> crateApiLapsTrackCarPairs() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 31, port: port_);
+        },
+        codec: SseCodec(decodeSuccessData: sse_decode_list_track_car_dto, decodeErrorData: sse_decode_AnyhowException),
+        constMeta: kCrateApiLapsTrackCarPairsConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiLapsTrackCarPairsConstMeta =>
+      const TaskConstMeta(debugName: "track_car_pairs", argNames: []);
+
   @protected
   AnyhowException dco_decode_AnyhowException(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
@@ -269,6 +823,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   RustStreamSink<EngineStatusDto> dco_decode_StreamSink_engine_status_dto_Sse(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    throw UnimplementedError();
+  }
+
+  @protected
+  RustStreamSink<LapEventDto> dco_decode_StreamSink_lap_event_dto_Sse(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     throw UnimplementedError();
   }
@@ -292,9 +852,139 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  AiAdviceDto dco_decode_ai_advice_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2) throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return AiAdviceDto(segment: dco_decode_String(arr[0]), advice: dco_decode_String(arr[1]));
+  }
+
+  @protected
+  AiAnswerDto dco_decode_ai_answer_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 7) throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
+    return AiAnswerDto(
+      summary: dco_decode_String(arr[0]),
+      topLosses: dco_decode_list_ai_loss_dto(arr[1]),
+      corners: dco_decode_list_ai_advice_dto(arr[2]),
+      fromCache: dco_decode_bool(arr[3]),
+      createdAt: dco_decode_String(arr[4]),
+      provider: dco_decode_String(arr[5]),
+      model: dco_decode_String(arr[6]),
+    );
+  }
+
+  @protected
+  AiFailureKind dco_decode_ai_failure_kind(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return AiFailureKind.values[raw as int];
+  }
+
+  @protected
+  AiLossDto dco_decode_ai_loss_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3) throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return AiLossDto(
+      segment: dco_decode_String(arr[0]),
+      timeLostS: dco_decode_f_32(arr[1]),
+      reason: dco_decode_String(arr[2]),
+    );
+  }
+
+  @protected
+  AiOutcomeDto dco_decode_ai_outcome_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    switch (raw[0]) {
+      case 0:
+        return AiOutcomeDto_Answer(dco_decode_box_autoadd_ai_answer_dto(raw[1]));
+      case 1:
+        return AiOutcomeDto_Failed(
+          kind: dco_decode_ai_failure_kind(raw[1]),
+          message: dco_decode_String(raw[2]),
+          retryAfterS: dco_decode_opt_box_autoadd_u_64(raw[3]),
+        );
+      default:
+        throw Exception("unreachable");
+    }
+  }
+
+  @protected
+  AiPreviewDto dco_decode_ai_preview_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5) throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    return AiPreviewDto(
+      provider: dco_decode_String(arr[0]),
+      model: dco_decode_String(arr[1]),
+      system: dco_decode_String(arr[2]),
+      user: dco_decode_String(arr[3]),
+      cached: dco_decode_bool(arr[4]),
+    );
+  }
+
+  @protected
+  AiSettingsDto dco_decode_ai_settings_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4) throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return AiSettingsDto(
+      provider: dco_decode_String(arr[0]),
+      model: dco_decode_String(arr[1]),
+      baseUrl: dco_decode_String(arr[2]),
+      hasKey: dco_decode_bool(arr[3]),
+    );
+  }
+
+  @protected
+  AiTextOutcomeDto dco_decode_ai_text_outcome_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    switch (raw[0]) {
+      case 0:
+        return AiTextOutcomeDto_Answer(dco_decode_String(raw[1]));
+      case 1:
+        return AiTextOutcomeDto_Failed(
+          kind: dco_decode_ai_failure_kind(raw[1]),
+          message: dco_decode_String(raw[2]),
+          retryAfterS: dco_decode_opt_box_autoadd_u_64(raw[3]),
+        );
+      default:
+        throw Exception("unreachable");
+    }
+  }
+
+  @protected
+  AnalysisSettingsDto dco_decode_analysis_settings_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 6) throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    return AnalysisSettingsDto(
+      track: dco_decode_opt_String(arr[0]),
+      carModel: dco_decode_opt_String(arr[1]),
+      reference: dco_decode_reference_dto(arr[2]),
+      pressureLow: dco_decode_f_32(arr[3]),
+      pressureHigh: dco_decode_f_32(arr[4]),
+      gridPoints: dco_decode_u_32(arr[5]),
+    );
+  }
+
+  @protected
   bool dco_decode_bool(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as bool;
+  }
+
+  @protected
+  AiAnswerDto dco_decode_box_autoadd_ai_answer_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_ai_answer_dto(raw);
+  }
+
+  @protected
+  AnalysisSettingsDto dco_decode_box_autoadd_analysis_settings_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_analysis_settings_dto(raw);
   }
 
   @protected
@@ -304,17 +994,105 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  double dco_decode_box_autoadd_f_32(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as double;
+  }
+
+  @protected
+  int dco_decode_box_autoadd_i_32(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as int;
+  }
+
+  @protected
+  PlatformInt64 dco_decode_box_autoadd_i_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_i_64(raw);
+  }
+
+  @protected
+  LapDto dco_decode_box_autoadd_lap_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_lap_dto(raw);
+  }
+
+  @protected
+  LapFilterDto dco_decode_box_autoadd_lap_filter_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_lap_filter_dto(raw);
+  }
+
+  @protected
+  SessionDto dco_decode_box_autoadd_session_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_session_dto(raw);
+  }
+
+  @protected
+  TheoreticalDto dco_decode_box_autoadd_theoretical_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_theoretical_dto(raw);
+  }
+
+  @protected
+  int dco_decode_box_autoadd_u_32(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as int;
+  }
+
+  @protected
+  BigInt dco_decode_box_autoadd_u_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_u_64(raw);
+  }
+
+  @protected
   BridgeStateDto dco_decode_bridge_state_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return BridgeStateDto.values[raw as int];
   }
 
   @protected
+  ChannelsDto dco_decode_channels_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 8) throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
+    return ChannelsDto(
+      timeMs: dco_decode_list_prim_f_32_strict(arr[0]),
+      speedKmh: dco_decode_list_prim_f_32_strict(arr[1]),
+      gas: dco_decode_list_prim_f_32_strict(arr[2]),
+      brake: dco_decode_list_prim_f_32_strict(arr[3]),
+      steer: dco_decode_list_prim_f_32_strict(arr[4]),
+      gear: dco_decode_list_prim_f_32_strict(arr[5]),
+      pressure: dco_decode_list_prim_f_32_strict(arr[6]),
+      tyreTemp: dco_decode_list_prim_f_32_strict(arr[7]),
+    );
+  }
+
+  @protected
+  DayDto dco_decode_day_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4) throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return DayDto(
+      day: dco_decode_String(arr[0]),
+      bestLapMs: dco_decode_i_32(arr[1]),
+      laps: dco_decode_u_32(arr[2]),
+      bestSegmentMs: dco_decode_list_prim_f_32_strict(arr[3]),
+    );
+  }
+
+  @protected
   EngineSettings dco_decode_engine_settings(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 2) throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
-    return EngineSettings(wsPort: dco_decode_u_16(arr[0]), mock: dco_decode_bool(arr[1]));
+    if (arr.length != 3) throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return EngineSettings(
+      wsPort: dco_decode_u_16(arr[0]),
+      mock: dco_decode_bool(arr[1]),
+      recordRateHz: dco_decode_u_32(arr[2]),
+    );
   }
 
   @protected
@@ -347,15 +1125,191 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  PlatformInt64 dco_decode_i_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dcoDecodeI64(raw);
+  }
+
+  @protected
+  ImportResultDto dco_decode_import_result_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2) throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return ImportResultDto(lapId: dco_decode_i_64(arr[0]), warning: dco_decode_opt_String(arr[1]));
+  }
+
+  @protected
+  LapAnalysisDto dco_decode_lap_analysis_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 16) throw Exception('unexpected arr length: expect 16 but see ${arr.length}');
+    return LapAnalysisDto(
+      lap: dco_decode_lap_dto(arr[0]),
+      reference: dco_decode_lap_dto(arr[1]),
+      trackName: dco_decode_String(arr[2]),
+      cornersProvisional: dco_decode_bool(arr[3]),
+      pos: dco_decode_list_prim_f_32_strict(arr[4]),
+      deltaMs: dco_decode_list_prim_f_32_strict(arr[5]),
+      lapChannels: dco_decode_channels_dto(arr[6]),
+      referenceChannels: dco_decode_channels_dto(arr[7]),
+      mapX: dco_decode_list_prim_f_32_strict(arr[8]),
+      mapZ: dco_decode_list_prim_f_32_strict(arr[9]),
+      segments: dco_decode_list_segment_dto(arr[10]),
+      tyres: dco_decode_list_tyre_dto(arr[11]),
+      referenceTyres: dco_decode_list_tyre_dto(arr[12]),
+      pressureLow: dco_decode_f_32(arr[13]),
+      pressureHigh: dco_decode_f_32(arr[14]),
+      trackLengthM: dco_decode_f_32(arr[15]),
+    );
+  }
+
+  @protected
+  LapDto dco_decode_lap_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 22) throw Exception('unexpected arr length: expect 22 but see ${arr.length}');
+    return LapDto(
+      id: dco_decode_i_64(arr[0]),
+      sessionId: dco_decode_i_64(arr[1]),
+      track: dco_decode_String(arr[2]),
+      carModel: dco_decode_String(arr[3]),
+      lapNumber: dco_decode_i_32(arr[4]),
+      lapTimeMs: dco_decode_opt_box_autoadd_i_32(arr[5]),
+      sectorMs: dco_decode_list_prim_i_32_strict(arr[6]),
+      valid: dco_decode_bool(arr[7]),
+      complete: dco_decode_bool(arr[8]),
+      outLap: dco_decode_bool(arr[9]),
+      inLap: dco_decode_bool(arr[10]),
+      pit: dco_decode_bool(arr[11]),
+      isBest: dco_decode_bool(arr[12]),
+      imported: dco_decode_bool(arr[13]),
+      airTemp: dco_decode_f_32(arr[14]),
+      roadTemp: dco_decode_f_32(arr[15]),
+      grip: dco_decode_String(arr[16]),
+      rain: dco_decode_String(arr[17]),
+      setupName: dco_decode_opt_String(arr[18]),
+      note: dco_decode_opt_String(arr[19]),
+      recordedAt: dco_decode_String(arr[20]),
+      trackLengthM: dco_decode_f_32(arr[21]),
+    );
+  }
+
+  @protected
+  LapEventDto dco_decode_lap_event_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    switch (raw[0]) {
+      case 0:
+        return LapEventDto_SessionStarted(
+          sessionId: dco_decode_i_64(raw[1]),
+          track: dco_decode_String(raw[2]),
+          carModel: dco_decode_String(raw[3]),
+        );
+      case 1:
+        return LapEventDto_LapSaved(
+          lapId: dco_decode_i_64(raw[1]),
+          lapNumber: dco_decode_i_32(raw[2]),
+          lapTimeMs: dco_decode_opt_box_autoadd_i_32(raw[3]),
+          clean: dco_decode_bool(raw[4]),
+          isBest: dco_decode_bool(raw[5]),
+        );
+      case 2:
+        return LapEventDto_Error(message: dco_decode_String(raw[1]));
+      default:
+        throw Exception("unreachable");
+    }
+  }
+
+  @protected
+  LapFilterDto dco_decode_lap_filter_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 6) throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    return LapFilterDto(
+      track: dco_decode_opt_String(arr[0]),
+      carModel: dco_decode_opt_String(arr[1]),
+      sessionId: dco_decode_opt_box_autoadd_i_64(arr[2]),
+      cleanOnly: dco_decode_bool(arr[3]),
+      ownOnly: dco_decode_bool(arr[4]),
+      limit: dco_decode_opt_box_autoadd_u_32(arr[5]),
+    );
+  }
+
+  @protected
   List<String> dco_decode_list_String(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_String).toList();
   }
 
   @protected
+  List<AiAdviceDto> dco_decode_list_ai_advice_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_ai_advice_dto).toList();
+  }
+
+  @protected
+  List<AiLossDto> dco_decode_list_ai_loss_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_ai_loss_dto).toList();
+  }
+
+  @protected
+  List<DayDto> dco_decode_list_day_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_day_dto).toList();
+  }
+
+  @protected
+  List<LapDto> dco_decode_list_lap_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_lap_dto).toList();
+  }
+
+  @protected
+  Float32List dco_decode_list_prim_f_32_strict(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as Float32List;
+  }
+
+  @protected
+  Int32List dco_decode_list_prim_i_32_strict(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as Int32List;
+  }
+
+  @protected
+  Int64List dco_decode_list_prim_i_64_strict(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dcoDecodeInt64List(raw);
+  }
+
+  @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as Uint8List;
+  }
+
+  @protected
+  List<SegmentDto> dco_decode_list_segment_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_segment_dto).toList();
+  }
+
+  @protected
+  List<SessionDto> dco_decode_list_session_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_session_dto).toList();
+  }
+
+  @protected
+  List<TrackCarDto> dco_decode_list_track_car_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_track_car_dto).toList();
+  }
+
+  @protected
+  List<TyreDto> dco_decode_list_tyre_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_tyre_dto).toList();
   }
 
   @protected
@@ -383,9 +1337,186 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  MetricsDto dco_decode_metrics_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 9) throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
+    return MetricsDto(
+      timeMs: dco_decode_f_32(arr[0]),
+      entrySpeedKmh: dco_decode_f_32(arr[1]),
+      exitSpeedKmh: dco_decode_f_32(arr[2]),
+      minSpeedKmh: dco_decode_f_32(arr[3]),
+      minSpeedPos: dco_decode_f_32(arr[4]),
+      brakeStartPos: dco_decode_opt_box_autoadd_f_32(arr[5]),
+      brakePeak: dco_decode_f_32(arr[6]),
+      brakeReleasePos: dco_decode_opt_box_autoadd_f_32(arr[7]),
+      fullThrottlePos: dco_decode_opt_box_autoadd_f_32(arr[8]),
+    );
+  }
+
+  @protected
   String? dco_decode_opt_String(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_String(raw);
+  }
+
+  @protected
+  double? dco_decode_opt_box_autoadd_f_32(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_f_32(raw);
+  }
+
+  @protected
+  int? dco_decode_opt_box_autoadd_i_32(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_i_32(raw);
+  }
+
+  @protected
+  PlatformInt64? dco_decode_opt_box_autoadd_i_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_i_64(raw);
+  }
+
+  @protected
+  LapDto? dco_decode_opt_box_autoadd_lap_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_lap_dto(raw);
+  }
+
+  @protected
+  SessionDto? dco_decode_opt_box_autoadd_session_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_session_dto(raw);
+  }
+
+  @protected
+  TheoreticalDto? dco_decode_opt_box_autoadd_theoretical_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_theoretical_dto(raw);
+  }
+
+  @protected
+  int? dco_decode_opt_box_autoadd_u_32(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_u_32(raw);
+  }
+
+  @protected
+  BigInt? dco_decode_opt_box_autoadd_u_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_u_64(raw);
+  }
+
+  @protected
+  OverviewDto dco_decode_overview_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 10) throw Exception('unexpected arr length: expect 10 but see ${arr.length}');
+    return OverviewDto(
+      track: dco_decode_String(arr[0]),
+      carModel: dco_decode_String(arr[1]),
+      trackName: dco_decode_String(arr[2]),
+      bestLap: dco_decode_opt_box_autoadd_lap_dto(arr[3]),
+      mapX: dco_decode_list_prim_f_32_strict(arr[4]),
+      mapZ: dco_decode_list_prim_f_32_strict(arr[5]),
+      bySectors: dco_decode_opt_box_autoadd_theoretical_dto(arr[6]),
+      bySegments: dco_decode_opt_box_autoadd_theoretical_dto(arr[7]),
+      lastSession: dco_decode_opt_box_autoadd_session_dto(arr[8]),
+      lastSessionLaps: dco_decode_list_lap_dto(arr[9]),
+    );
+  }
+
+  @protected
+  ProgressDto dco_decode_progress_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2) throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return ProgressDto(segmentNames: dco_decode_list_String(arr[0]), days: dco_decode_list_day_dto(arr[1]));
+  }
+
+  @protected
+  ReferenceDto dco_decode_reference_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    switch (raw[0]) {
+      case 0:
+        return ReferenceDto_Best();
+      case 1:
+        return ReferenceDto_Lap(lapId: dco_decode_i_64(raw[1]));
+      default:
+        throw Exception("unreachable");
+    }
+  }
+
+  @protected
+  SegmentDto dco_decode_segment_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 8) throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
+    return SegmentDto(
+      index: dco_decode_u_32(arr[0]),
+      name: dco_decode_String(arr[1]),
+      isCorner: dco_decode_bool(arr[2]),
+      start: dco_decode_f_32(arr[3]),
+      end: dco_decode_f_32(arr[4]),
+      deltaMs: dco_decode_f_32(arr[5]),
+      lap: dco_decode_metrics_dto(arr[6]),
+      reference: dco_decode_metrics_dto(arr[7]),
+    );
+  }
+
+  @protected
+  SessionDto dco_decode_session_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 6) throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    return SessionDto(
+      id: dco_decode_i_64(arr[0]),
+      startedAt: dco_decode_String(arr[1]),
+      track: dco_decode_String(arr[2]),
+      carModel: dco_decode_String(arr[3]),
+      sessionType: dco_decode_String(arr[4]),
+      source: dco_decode_String(arr[5]),
+    );
+  }
+
+  @protected
+  TheoreticalDto dco_decode_theoretical_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4) throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return TheoreticalDto(
+      totalMs: dco_decode_f_32(arr[0]),
+      partNames: dco_decode_list_String(arr[1]),
+      partMs: dco_decode_list_prim_f_32_strict(arr[2]),
+      partLapIds: dco_decode_list_prim_i_64_strict(arr[3]),
+    );
+  }
+
+  @protected
+  TrackCarDto dco_decode_track_car_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2) throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return TrackCarDto(track: dco_decode_String(arr[0]), carModel: dco_decode_String(arr[1]));
+  }
+
+  @protected
+  TyreDto dco_decode_tyre_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 9) throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
+    return TyreDto(
+      wheel: dco_decode_String(arr[0]),
+      pressureMin: dco_decode_f_32(arr[1]),
+      pressureAvg: dco_decode_f_32(arr[2]),
+      pressureMax: dco_decode_f_32(arr[3]),
+      inWindow: dco_decode_f_32(arr[4]),
+      low: dco_decode_bool(arr[5]),
+      high: dco_decode_bool(arr[6]),
+      tempAvgC: dco_decode_f_32(arr[7]),
+      tempMaxC: dco_decode_f_32(arr[8]),
+    );
   }
 
   @protected
@@ -398,6 +1529,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   int dco_decode_u_32(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as int;
+  }
+
+  @protected
+  BigInt dco_decode_u_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dcoDecodeU64(raw);
   }
 
   @protected
@@ -426,6 +1563,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  RustStreamSink<LapEventDto> sse_decode_StreamSink_lap_event_dto_Sse(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    throw UnimplementedError('Unreachable ()');
+  }
+
+  @protected
   RustStreamSink<LiveTelemetryDto> sse_decode_StreamSink_live_telemetry_dto_Sse(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     throw UnimplementedError('Unreachable ()');
@@ -446,15 +1589,210 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  AiAdviceDto sse_decode_ai_advice_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_segment = sse_decode_String(deserializer);
+    var var_advice = sse_decode_String(deserializer);
+    return AiAdviceDto(segment: var_segment, advice: var_advice);
+  }
+
+  @protected
+  AiAnswerDto sse_decode_ai_answer_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_summary = sse_decode_String(deserializer);
+    var var_topLosses = sse_decode_list_ai_loss_dto(deserializer);
+    var var_corners = sse_decode_list_ai_advice_dto(deserializer);
+    var var_fromCache = sse_decode_bool(deserializer);
+    var var_createdAt = sse_decode_String(deserializer);
+    var var_provider = sse_decode_String(deserializer);
+    var var_model = sse_decode_String(deserializer);
+    return AiAnswerDto(
+      summary: var_summary,
+      topLosses: var_topLosses,
+      corners: var_corners,
+      fromCache: var_fromCache,
+      createdAt: var_createdAt,
+      provider: var_provider,
+      model: var_model,
+    );
+  }
+
+  @protected
+  AiFailureKind sse_decode_ai_failure_kind(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return AiFailureKind.values[inner];
+  }
+
+  @protected
+  AiLossDto sse_decode_ai_loss_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_segment = sse_decode_String(deserializer);
+    var var_timeLostS = sse_decode_f_32(deserializer);
+    var var_reason = sse_decode_String(deserializer);
+    return AiLossDto(segment: var_segment, timeLostS: var_timeLostS, reason: var_reason);
+  }
+
+  @protected
+  AiOutcomeDto sse_decode_ai_outcome_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var tag_ = sse_decode_i_32(deserializer);
+    switch (tag_) {
+      case 0:
+        var var_field0 = sse_decode_box_autoadd_ai_answer_dto(deserializer);
+        return AiOutcomeDto_Answer(var_field0);
+      case 1:
+        var var_kind = sse_decode_ai_failure_kind(deserializer);
+        var var_message = sse_decode_String(deserializer);
+        var var_retryAfterS = sse_decode_opt_box_autoadd_u_64(deserializer);
+        return AiOutcomeDto_Failed(kind: var_kind, message: var_message, retryAfterS: var_retryAfterS);
+      default:
+        throw UnimplementedError('');
+    }
+  }
+
+  @protected
+  AiPreviewDto sse_decode_ai_preview_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_provider = sse_decode_String(deserializer);
+    var var_model = sse_decode_String(deserializer);
+    var var_system = sse_decode_String(deserializer);
+    var var_user = sse_decode_String(deserializer);
+    var var_cached = sse_decode_bool(deserializer);
+    return AiPreviewDto(
+      provider: var_provider,
+      model: var_model,
+      system: var_system,
+      user: var_user,
+      cached: var_cached,
+    );
+  }
+
+  @protected
+  AiSettingsDto sse_decode_ai_settings_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_provider = sse_decode_String(deserializer);
+    var var_model = sse_decode_String(deserializer);
+    var var_baseUrl = sse_decode_String(deserializer);
+    var var_hasKey = sse_decode_bool(deserializer);
+    return AiSettingsDto(provider: var_provider, model: var_model, baseUrl: var_baseUrl, hasKey: var_hasKey);
+  }
+
+  @protected
+  AiTextOutcomeDto sse_decode_ai_text_outcome_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var tag_ = sse_decode_i_32(deserializer);
+    switch (tag_) {
+      case 0:
+        var var_field0 = sse_decode_String(deserializer);
+        return AiTextOutcomeDto_Answer(var_field0);
+      case 1:
+        var var_kind = sse_decode_ai_failure_kind(deserializer);
+        var var_message = sse_decode_String(deserializer);
+        var var_retryAfterS = sse_decode_opt_box_autoadd_u_64(deserializer);
+        return AiTextOutcomeDto_Failed(kind: var_kind, message: var_message, retryAfterS: var_retryAfterS);
+      default:
+        throw UnimplementedError('');
+    }
+  }
+
+  @protected
+  AnalysisSettingsDto sse_decode_analysis_settings_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_track = sse_decode_opt_String(deserializer);
+    var var_carModel = sse_decode_opt_String(deserializer);
+    var var_reference = sse_decode_reference_dto(deserializer);
+    var var_pressureLow = sse_decode_f_32(deserializer);
+    var var_pressureHigh = sse_decode_f_32(deserializer);
+    var var_gridPoints = sse_decode_u_32(deserializer);
+    return AnalysisSettingsDto(
+      track: var_track,
+      carModel: var_carModel,
+      reference: var_reference,
+      pressureLow: var_pressureLow,
+      pressureHigh: var_pressureHigh,
+      gridPoints: var_gridPoints,
+    );
+  }
+
+  @protected
   bool sse_decode_bool(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return deserializer.buffer.getUint8() != 0;
   }
 
   @protected
+  AiAnswerDto sse_decode_box_autoadd_ai_answer_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_ai_answer_dto(deserializer));
+  }
+
+  @protected
+  AnalysisSettingsDto sse_decode_box_autoadd_analysis_settings_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_analysis_settings_dto(deserializer));
+  }
+
+  @protected
   EngineSettings sse_decode_box_autoadd_engine_settings(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_engine_settings(deserializer));
+  }
+
+  @protected
+  double sse_decode_box_autoadd_f_32(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_f_32(deserializer));
+  }
+
+  @protected
+  int sse_decode_box_autoadd_i_32(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_i_32(deserializer));
+  }
+
+  @protected
+  PlatformInt64 sse_decode_box_autoadd_i_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_i_64(deserializer));
+  }
+
+  @protected
+  LapDto sse_decode_box_autoadd_lap_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_lap_dto(deserializer));
+  }
+
+  @protected
+  LapFilterDto sse_decode_box_autoadd_lap_filter_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_lap_filter_dto(deserializer));
+  }
+
+  @protected
+  SessionDto sse_decode_box_autoadd_session_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_session_dto(deserializer));
+  }
+
+  @protected
+  TheoreticalDto sse_decode_box_autoadd_theoretical_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_theoretical_dto(deserializer));
+  }
+
+  @protected
+  int sse_decode_box_autoadd_u_32(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_u_32(deserializer));
+  }
+
+  @protected
+  BigInt sse_decode_box_autoadd_u_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_u_64(deserializer));
   }
 
   @protected
@@ -465,11 +1803,45 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  ChannelsDto sse_decode_channels_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_timeMs = sse_decode_list_prim_f_32_strict(deserializer);
+    var var_speedKmh = sse_decode_list_prim_f_32_strict(deserializer);
+    var var_gas = sse_decode_list_prim_f_32_strict(deserializer);
+    var var_brake = sse_decode_list_prim_f_32_strict(deserializer);
+    var var_steer = sse_decode_list_prim_f_32_strict(deserializer);
+    var var_gear = sse_decode_list_prim_f_32_strict(deserializer);
+    var var_pressure = sse_decode_list_prim_f_32_strict(deserializer);
+    var var_tyreTemp = sse_decode_list_prim_f_32_strict(deserializer);
+    return ChannelsDto(
+      timeMs: var_timeMs,
+      speedKmh: var_speedKmh,
+      gas: var_gas,
+      brake: var_brake,
+      steer: var_steer,
+      gear: var_gear,
+      pressure: var_pressure,
+      tyreTemp: var_tyreTemp,
+    );
+  }
+
+  @protected
+  DayDto sse_decode_day_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_day = sse_decode_String(deserializer);
+    var var_bestLapMs = sse_decode_i_32(deserializer);
+    var var_laps = sse_decode_u_32(deserializer);
+    var var_bestSegmentMs = sse_decode_list_prim_f_32_strict(deserializer);
+    return DayDto(day: var_day, bestLapMs: var_bestLapMs, laps: var_laps, bestSegmentMs: var_bestSegmentMs);
+  }
+
+  @protected
   EngineSettings sse_decode_engine_settings(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_wsPort = sse_decode_u_16(deserializer);
     var var_mock = sse_decode_bool(deserializer);
-    return EngineSettings(wsPort: var_wsPort, mock: var_mock);
+    var var_recordRateHz = sse_decode_u_32(deserializer);
+    return EngineSettings(wsPort: var_wsPort, mock: var_mock, recordRateHz: var_recordRateHz);
   }
 
   @protected
@@ -508,6 +1880,161 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  PlatformInt64 sse_decode_i_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getPlatformInt64();
+  }
+
+  @protected
+  ImportResultDto sse_decode_import_result_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_lapId = sse_decode_i_64(deserializer);
+    var var_warning = sse_decode_opt_String(deserializer);
+    return ImportResultDto(lapId: var_lapId, warning: var_warning);
+  }
+
+  @protected
+  LapAnalysisDto sse_decode_lap_analysis_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_lap = sse_decode_lap_dto(deserializer);
+    var var_reference = sse_decode_lap_dto(deserializer);
+    var var_trackName = sse_decode_String(deserializer);
+    var var_cornersProvisional = sse_decode_bool(deserializer);
+    var var_pos = sse_decode_list_prim_f_32_strict(deserializer);
+    var var_deltaMs = sse_decode_list_prim_f_32_strict(deserializer);
+    var var_lapChannels = sse_decode_channels_dto(deserializer);
+    var var_referenceChannels = sse_decode_channels_dto(deserializer);
+    var var_mapX = sse_decode_list_prim_f_32_strict(deserializer);
+    var var_mapZ = sse_decode_list_prim_f_32_strict(deserializer);
+    var var_segments = sse_decode_list_segment_dto(deserializer);
+    var var_tyres = sse_decode_list_tyre_dto(deserializer);
+    var var_referenceTyres = sse_decode_list_tyre_dto(deserializer);
+    var var_pressureLow = sse_decode_f_32(deserializer);
+    var var_pressureHigh = sse_decode_f_32(deserializer);
+    var var_trackLengthM = sse_decode_f_32(deserializer);
+    return LapAnalysisDto(
+      lap: var_lap,
+      reference: var_reference,
+      trackName: var_trackName,
+      cornersProvisional: var_cornersProvisional,
+      pos: var_pos,
+      deltaMs: var_deltaMs,
+      lapChannels: var_lapChannels,
+      referenceChannels: var_referenceChannels,
+      mapX: var_mapX,
+      mapZ: var_mapZ,
+      segments: var_segments,
+      tyres: var_tyres,
+      referenceTyres: var_referenceTyres,
+      pressureLow: var_pressureLow,
+      pressureHigh: var_pressureHigh,
+      trackLengthM: var_trackLengthM,
+    );
+  }
+
+  @protected
+  LapDto sse_decode_lap_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_id = sse_decode_i_64(deserializer);
+    var var_sessionId = sse_decode_i_64(deserializer);
+    var var_track = sse_decode_String(deserializer);
+    var var_carModel = sse_decode_String(deserializer);
+    var var_lapNumber = sse_decode_i_32(deserializer);
+    var var_lapTimeMs = sse_decode_opt_box_autoadd_i_32(deserializer);
+    var var_sectorMs = sse_decode_list_prim_i_32_strict(deserializer);
+    var var_valid = sse_decode_bool(deserializer);
+    var var_complete = sse_decode_bool(deserializer);
+    var var_outLap = sse_decode_bool(deserializer);
+    var var_inLap = sse_decode_bool(deserializer);
+    var var_pit = sse_decode_bool(deserializer);
+    var var_isBest = sse_decode_bool(deserializer);
+    var var_imported = sse_decode_bool(deserializer);
+    var var_airTemp = sse_decode_f_32(deserializer);
+    var var_roadTemp = sse_decode_f_32(deserializer);
+    var var_grip = sse_decode_String(deserializer);
+    var var_rain = sse_decode_String(deserializer);
+    var var_setupName = sse_decode_opt_String(deserializer);
+    var var_note = sse_decode_opt_String(deserializer);
+    var var_recordedAt = sse_decode_String(deserializer);
+    var var_trackLengthM = sse_decode_f_32(deserializer);
+    return LapDto(
+      id: var_id,
+      sessionId: var_sessionId,
+      track: var_track,
+      carModel: var_carModel,
+      lapNumber: var_lapNumber,
+      lapTimeMs: var_lapTimeMs,
+      sectorMs: var_sectorMs,
+      valid: var_valid,
+      complete: var_complete,
+      outLap: var_outLap,
+      inLap: var_inLap,
+      pit: var_pit,
+      isBest: var_isBest,
+      imported: var_imported,
+      airTemp: var_airTemp,
+      roadTemp: var_roadTemp,
+      grip: var_grip,
+      rain: var_rain,
+      setupName: var_setupName,
+      note: var_note,
+      recordedAt: var_recordedAt,
+      trackLengthM: var_trackLengthM,
+    );
+  }
+
+  @protected
+  LapEventDto sse_decode_lap_event_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var tag_ = sse_decode_i_32(deserializer);
+    switch (tag_) {
+      case 0:
+        var var_sessionId = sse_decode_i_64(deserializer);
+        var var_track = sse_decode_String(deserializer);
+        var var_carModel = sse_decode_String(deserializer);
+        return LapEventDto_SessionStarted(sessionId: var_sessionId, track: var_track, carModel: var_carModel);
+      case 1:
+        var var_lapId = sse_decode_i_64(deserializer);
+        var var_lapNumber = sse_decode_i_32(deserializer);
+        var var_lapTimeMs = sse_decode_opt_box_autoadd_i_32(deserializer);
+        var var_clean = sse_decode_bool(deserializer);
+        var var_isBest = sse_decode_bool(deserializer);
+        return LapEventDto_LapSaved(
+          lapId: var_lapId,
+          lapNumber: var_lapNumber,
+          lapTimeMs: var_lapTimeMs,
+          clean: var_clean,
+          isBest: var_isBest,
+        );
+      case 2:
+        var var_message = sse_decode_String(deserializer);
+        return LapEventDto_Error(message: var_message);
+      default:
+        throw UnimplementedError('');
+    }
+  }
+
+  @protected
+  LapFilterDto sse_decode_lap_filter_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_track = sse_decode_opt_String(deserializer);
+    var var_carModel = sse_decode_opt_String(deserializer);
+    var var_sessionId = sse_decode_opt_box_autoadd_i_64(deserializer);
+    var var_cleanOnly = sse_decode_bool(deserializer);
+    var var_ownOnly = sse_decode_bool(deserializer);
+    var var_limit = sse_decode_opt_box_autoadd_u_32(deserializer);
+    return LapFilterDto(
+      track: var_track,
+      carModel: var_carModel,
+      sessionId: var_sessionId,
+      cleanOnly: var_cleanOnly,
+      ownOnly: var_ownOnly,
+      limit: var_limit,
+    );
+  }
+
+  @protected
   List<String> sse_decode_list_String(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -520,10 +2047,127 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<AiAdviceDto> sse_decode_list_ai_advice_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <AiAdviceDto>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_ai_advice_dto(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<AiLossDto> sse_decode_list_ai_loss_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <AiLossDto>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_ai_loss_dto(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<DayDto> sse_decode_list_day_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <DayDto>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_day_dto(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<LapDto> sse_decode_list_lap_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <LapDto>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_lap_dto(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  Float32List sse_decode_list_prim_f_32_strict(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var len_ = sse_decode_i_32(deserializer);
+    return deserializer.buffer.getFloat32List(len_);
+  }
+
+  @protected
+  Int32List sse_decode_list_prim_i_32_strict(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var len_ = sse_decode_i_32(deserializer);
+    return deserializer.buffer.getInt32List(len_);
+  }
+
+  @protected
+  Int64List sse_decode_list_prim_i_64_strict(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var len_ = sse_decode_i_32(deserializer);
+    return deserializer.buffer.getInt64List(len_);
+  }
+
+  @protected
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var len_ = sse_decode_i_32(deserializer);
     return deserializer.buffer.getUint8List(len_);
+  }
+
+  @protected
+  List<SegmentDto> sse_decode_list_segment_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <SegmentDto>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_segment_dto(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<SessionDto> sse_decode_list_session_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <SessionDto>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_session_dto(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<TrackCarDto> sse_decode_list_track_car_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <TrackCarDto>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_track_car_dto(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<TyreDto> sse_decode_list_tyre_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <TyreDto>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_tyre_dto(deserializer));
+    }
+    return ans_;
   }
 
   @protected
@@ -564,6 +2208,31 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  MetricsDto sse_decode_metrics_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_timeMs = sse_decode_f_32(deserializer);
+    var var_entrySpeedKmh = sse_decode_f_32(deserializer);
+    var var_exitSpeedKmh = sse_decode_f_32(deserializer);
+    var var_minSpeedKmh = sse_decode_f_32(deserializer);
+    var var_minSpeedPos = sse_decode_f_32(deserializer);
+    var var_brakeStartPos = sse_decode_opt_box_autoadd_f_32(deserializer);
+    var var_brakePeak = sse_decode_f_32(deserializer);
+    var var_brakeReleasePos = sse_decode_opt_box_autoadd_f_32(deserializer);
+    var var_fullThrottlePos = sse_decode_opt_box_autoadd_f_32(deserializer);
+    return MetricsDto(
+      timeMs: var_timeMs,
+      entrySpeedKmh: var_entrySpeedKmh,
+      exitSpeedKmh: var_exitSpeedKmh,
+      minSpeedKmh: var_minSpeedKmh,
+      minSpeedPos: var_minSpeedPos,
+      brakeStartPos: var_brakeStartPos,
+      brakePeak: var_brakePeak,
+      brakeReleasePos: var_brakeReleasePos,
+      fullThrottlePos: var_fullThrottlePos,
+    );
+  }
+
+  @protected
   String? sse_decode_opt_String(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -572,6 +2241,235 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     } else {
       return null;
     }
+  }
+
+  @protected
+  double? sse_decode_opt_box_autoadd_f_32(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_f_32(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  int? sse_decode_opt_box_autoadd_i_32(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_i_32(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  PlatformInt64? sse_decode_opt_box_autoadd_i_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_i_64(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  LapDto? sse_decode_opt_box_autoadd_lap_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_lap_dto(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  SessionDto? sse_decode_opt_box_autoadd_session_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_session_dto(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  TheoreticalDto? sse_decode_opt_box_autoadd_theoretical_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_theoretical_dto(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  int? sse_decode_opt_box_autoadd_u_32(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_u_32(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  BigInt? sse_decode_opt_box_autoadd_u_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_u_64(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  OverviewDto sse_decode_overview_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_track = sse_decode_String(deserializer);
+    var var_carModel = sse_decode_String(deserializer);
+    var var_trackName = sse_decode_String(deserializer);
+    var var_bestLap = sse_decode_opt_box_autoadd_lap_dto(deserializer);
+    var var_mapX = sse_decode_list_prim_f_32_strict(deserializer);
+    var var_mapZ = sse_decode_list_prim_f_32_strict(deserializer);
+    var var_bySectors = sse_decode_opt_box_autoadd_theoretical_dto(deserializer);
+    var var_bySegments = sse_decode_opt_box_autoadd_theoretical_dto(deserializer);
+    var var_lastSession = sse_decode_opt_box_autoadd_session_dto(deserializer);
+    var var_lastSessionLaps = sse_decode_list_lap_dto(deserializer);
+    return OverviewDto(
+      track: var_track,
+      carModel: var_carModel,
+      trackName: var_trackName,
+      bestLap: var_bestLap,
+      mapX: var_mapX,
+      mapZ: var_mapZ,
+      bySectors: var_bySectors,
+      bySegments: var_bySegments,
+      lastSession: var_lastSession,
+      lastSessionLaps: var_lastSessionLaps,
+    );
+  }
+
+  @protected
+  ProgressDto sse_decode_progress_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_segmentNames = sse_decode_list_String(deserializer);
+    var var_days = sse_decode_list_day_dto(deserializer);
+    return ProgressDto(segmentNames: var_segmentNames, days: var_days);
+  }
+
+  @protected
+  ReferenceDto sse_decode_reference_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var tag_ = sse_decode_i_32(deserializer);
+    switch (tag_) {
+      case 0:
+        return ReferenceDto_Best();
+      case 1:
+        var var_lapId = sse_decode_i_64(deserializer);
+        return ReferenceDto_Lap(lapId: var_lapId);
+      default:
+        throw UnimplementedError('');
+    }
+  }
+
+  @protected
+  SegmentDto sse_decode_segment_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_index = sse_decode_u_32(deserializer);
+    var var_name = sse_decode_String(deserializer);
+    var var_isCorner = sse_decode_bool(deserializer);
+    var var_start = sse_decode_f_32(deserializer);
+    var var_end = sse_decode_f_32(deserializer);
+    var var_deltaMs = sse_decode_f_32(deserializer);
+    var var_lap = sse_decode_metrics_dto(deserializer);
+    var var_reference = sse_decode_metrics_dto(deserializer);
+    return SegmentDto(
+      index: var_index,
+      name: var_name,
+      isCorner: var_isCorner,
+      start: var_start,
+      end: var_end,
+      deltaMs: var_deltaMs,
+      lap: var_lap,
+      reference: var_reference,
+    );
+  }
+
+  @protected
+  SessionDto sse_decode_session_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_id = sse_decode_i_64(deserializer);
+    var var_startedAt = sse_decode_String(deserializer);
+    var var_track = sse_decode_String(deserializer);
+    var var_carModel = sse_decode_String(deserializer);
+    var var_sessionType = sse_decode_String(deserializer);
+    var var_source = sse_decode_String(deserializer);
+    return SessionDto(
+      id: var_id,
+      startedAt: var_startedAt,
+      track: var_track,
+      carModel: var_carModel,
+      sessionType: var_sessionType,
+      source: var_source,
+    );
+  }
+
+  @protected
+  TheoreticalDto sse_decode_theoretical_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_totalMs = sse_decode_f_32(deserializer);
+    var var_partNames = sse_decode_list_String(deserializer);
+    var var_partMs = sse_decode_list_prim_f_32_strict(deserializer);
+    var var_partLapIds = sse_decode_list_prim_i_64_strict(deserializer);
+    return TheoreticalDto(
+      totalMs: var_totalMs,
+      partNames: var_partNames,
+      partMs: var_partMs,
+      partLapIds: var_partLapIds,
+    );
+  }
+
+  @protected
+  TrackCarDto sse_decode_track_car_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_track = sse_decode_String(deserializer);
+    var var_carModel = sse_decode_String(deserializer);
+    return TrackCarDto(track: var_track, carModel: var_carModel);
+  }
+
+  @protected
+  TyreDto sse_decode_tyre_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_wheel = sse_decode_String(deserializer);
+    var var_pressureMin = sse_decode_f_32(deserializer);
+    var var_pressureAvg = sse_decode_f_32(deserializer);
+    var var_pressureMax = sse_decode_f_32(deserializer);
+    var var_inWindow = sse_decode_f_32(deserializer);
+    var var_low = sse_decode_bool(deserializer);
+    var var_high = sse_decode_bool(deserializer);
+    var var_tempAvgC = sse_decode_f_32(deserializer);
+    var var_tempMaxC = sse_decode_f_32(deserializer);
+    return TyreDto(
+      wheel: var_wheel,
+      pressureMin: var_pressureMin,
+      pressureAvg: var_pressureAvg,
+      pressureMax: var_pressureMax,
+      inWindow: var_inWindow,
+      low: var_low,
+      high: var_high,
+      tempAvgC: var_tempAvgC,
+      tempMaxC: var_tempMaxC,
+    );
   }
 
   @protected
@@ -584,6 +2482,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   int sse_decode_u_32(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return deserializer.buffer.getUint32();
+  }
+
+  @protected
+  BigInt sse_decode_u_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getBigUint64();
   }
 
   @protected
@@ -615,6 +2519,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_StreamSink_lap_event_dto_Sse(RustStreamSink<LapEventDto> self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(
+      self.setupAndSerialize(
+        codec: SseCodec(decodeSuccessData: sse_decode_lap_event_dto, decodeErrorData: sse_decode_AnyhowException),
+      ),
+      serializer,
+    );
+  }
+
+  @protected
   void sse_encode_StreamSink_live_telemetry_dto_Sse(RustStreamSink<LiveTelemetryDto> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(
@@ -638,9 +2553,114 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_ai_advice_dto(AiAdviceDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.segment, serializer);
+    sse_encode_String(self.advice, serializer);
+  }
+
+  @protected
+  void sse_encode_ai_answer_dto(AiAnswerDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.summary, serializer);
+    sse_encode_list_ai_loss_dto(self.topLosses, serializer);
+    sse_encode_list_ai_advice_dto(self.corners, serializer);
+    sse_encode_bool(self.fromCache, serializer);
+    sse_encode_String(self.createdAt, serializer);
+    sse_encode_String(self.provider, serializer);
+    sse_encode_String(self.model, serializer);
+  }
+
+  @protected
+  void sse_encode_ai_failure_kind(AiFailureKind self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_ai_loss_dto(AiLossDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.segment, serializer);
+    sse_encode_f_32(self.timeLostS, serializer);
+    sse_encode_String(self.reason, serializer);
+  }
+
+  @protected
+  void sse_encode_ai_outcome_dto(AiOutcomeDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    switch (self) {
+      case AiOutcomeDto_Answer(field0: final field0):
+        sse_encode_i_32(0, serializer);
+        sse_encode_box_autoadd_ai_answer_dto(field0, serializer);
+      case AiOutcomeDto_Failed(kind: final kind, message: final message, retryAfterS: final retryAfterS):
+        sse_encode_i_32(1, serializer);
+        sse_encode_ai_failure_kind(kind, serializer);
+        sse_encode_String(message, serializer);
+        sse_encode_opt_box_autoadd_u_64(retryAfterS, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_ai_preview_dto(AiPreviewDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.provider, serializer);
+    sse_encode_String(self.model, serializer);
+    sse_encode_String(self.system, serializer);
+    sse_encode_String(self.user, serializer);
+    sse_encode_bool(self.cached, serializer);
+  }
+
+  @protected
+  void sse_encode_ai_settings_dto(AiSettingsDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.provider, serializer);
+    sse_encode_String(self.model, serializer);
+    sse_encode_String(self.baseUrl, serializer);
+    sse_encode_bool(self.hasKey, serializer);
+  }
+
+  @protected
+  void sse_encode_ai_text_outcome_dto(AiTextOutcomeDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    switch (self) {
+      case AiTextOutcomeDto_Answer(field0: final field0):
+        sse_encode_i_32(0, serializer);
+        sse_encode_String(field0, serializer);
+      case AiTextOutcomeDto_Failed(kind: final kind, message: final message, retryAfterS: final retryAfterS):
+        sse_encode_i_32(1, serializer);
+        sse_encode_ai_failure_kind(kind, serializer);
+        sse_encode_String(message, serializer);
+        sse_encode_opt_box_autoadd_u_64(retryAfterS, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_analysis_settings_dto(AnalysisSettingsDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_opt_String(self.track, serializer);
+    sse_encode_opt_String(self.carModel, serializer);
+    sse_encode_reference_dto(self.reference, serializer);
+    sse_encode_f_32(self.pressureLow, serializer);
+    sse_encode_f_32(self.pressureHigh, serializer);
+    sse_encode_u_32(self.gridPoints, serializer);
+  }
+
+  @protected
   void sse_encode_bool(bool self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     serializer.buffer.putUint8(self ? 1 : 0);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_ai_answer_dto(AiAnswerDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_ai_answer_dto(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_analysis_settings_dto(AnalysisSettingsDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_analysis_settings_dto(self, serializer);
   }
 
   @protected
@@ -650,9 +2670,85 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_f_32(double self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_f_32(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_i_32(int self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_i_64(PlatformInt64 self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_64(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_lap_dto(LapDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_lap_dto(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_lap_filter_dto(LapFilterDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_lap_filter_dto(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_session_dto(SessionDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_session_dto(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_theoretical_dto(TheoreticalDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_theoretical_dto(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_32(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_u_64(BigInt self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_64(self, serializer);
+  }
+
+  @protected
   void sse_encode_bridge_state_dto(BridgeStateDto self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_channels_dto(ChannelsDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_list_prim_f_32_strict(self.timeMs, serializer);
+    sse_encode_list_prim_f_32_strict(self.speedKmh, serializer);
+    sse_encode_list_prim_f_32_strict(self.gas, serializer);
+    sse_encode_list_prim_f_32_strict(self.brake, serializer);
+    sse_encode_list_prim_f_32_strict(self.steer, serializer);
+    sse_encode_list_prim_f_32_strict(self.gear, serializer);
+    sse_encode_list_prim_f_32_strict(self.pressure, serializer);
+    sse_encode_list_prim_f_32_strict(self.tyreTemp, serializer);
+  }
+
+  @protected
+  void sse_encode_day_dto(DayDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.day, serializer);
+    sse_encode_i_32(self.bestLapMs, serializer);
+    sse_encode_u_32(self.laps, serializer);
+    sse_encode_list_prim_f_32_strict(self.bestSegmentMs, serializer);
   }
 
   @protected
@@ -660,6 +2756,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_u_16(self.wsPort, serializer);
     sse_encode_bool(self.mock, serializer);
+    sse_encode_u_32(self.recordRateHz, serializer);
   }
 
   @protected
@@ -688,6 +2785,106 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_i_64(PlatformInt64 self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putPlatformInt64(self);
+  }
+
+  @protected
+  void sse_encode_import_result_dto(ImportResultDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_64(self.lapId, serializer);
+    sse_encode_opt_String(self.warning, serializer);
+  }
+
+  @protected
+  void sse_encode_lap_analysis_dto(LapAnalysisDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_lap_dto(self.lap, serializer);
+    sse_encode_lap_dto(self.reference, serializer);
+    sse_encode_String(self.trackName, serializer);
+    sse_encode_bool(self.cornersProvisional, serializer);
+    sse_encode_list_prim_f_32_strict(self.pos, serializer);
+    sse_encode_list_prim_f_32_strict(self.deltaMs, serializer);
+    sse_encode_channels_dto(self.lapChannels, serializer);
+    sse_encode_channels_dto(self.referenceChannels, serializer);
+    sse_encode_list_prim_f_32_strict(self.mapX, serializer);
+    sse_encode_list_prim_f_32_strict(self.mapZ, serializer);
+    sse_encode_list_segment_dto(self.segments, serializer);
+    sse_encode_list_tyre_dto(self.tyres, serializer);
+    sse_encode_list_tyre_dto(self.referenceTyres, serializer);
+    sse_encode_f_32(self.pressureLow, serializer);
+    sse_encode_f_32(self.pressureHigh, serializer);
+    sse_encode_f_32(self.trackLengthM, serializer);
+  }
+
+  @protected
+  void sse_encode_lap_dto(LapDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_64(self.id, serializer);
+    sse_encode_i_64(self.sessionId, serializer);
+    sse_encode_String(self.track, serializer);
+    sse_encode_String(self.carModel, serializer);
+    sse_encode_i_32(self.lapNumber, serializer);
+    sse_encode_opt_box_autoadd_i_32(self.lapTimeMs, serializer);
+    sse_encode_list_prim_i_32_strict(self.sectorMs, serializer);
+    sse_encode_bool(self.valid, serializer);
+    sse_encode_bool(self.complete, serializer);
+    sse_encode_bool(self.outLap, serializer);
+    sse_encode_bool(self.inLap, serializer);
+    sse_encode_bool(self.pit, serializer);
+    sse_encode_bool(self.isBest, serializer);
+    sse_encode_bool(self.imported, serializer);
+    sse_encode_f_32(self.airTemp, serializer);
+    sse_encode_f_32(self.roadTemp, serializer);
+    sse_encode_String(self.grip, serializer);
+    sse_encode_String(self.rain, serializer);
+    sse_encode_opt_String(self.setupName, serializer);
+    sse_encode_opt_String(self.note, serializer);
+    sse_encode_String(self.recordedAt, serializer);
+    sse_encode_f_32(self.trackLengthM, serializer);
+  }
+
+  @protected
+  void sse_encode_lap_event_dto(LapEventDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    switch (self) {
+      case LapEventDto_SessionStarted(sessionId: final sessionId, track: final track, carModel: final carModel):
+        sse_encode_i_32(0, serializer);
+        sse_encode_i_64(sessionId, serializer);
+        sse_encode_String(track, serializer);
+        sse_encode_String(carModel, serializer);
+      case LapEventDto_LapSaved(
+        lapId: final lapId,
+        lapNumber: final lapNumber,
+        lapTimeMs: final lapTimeMs,
+        clean: final clean,
+        isBest: final isBest,
+      ):
+        sse_encode_i_32(1, serializer);
+        sse_encode_i_64(lapId, serializer);
+        sse_encode_i_32(lapNumber, serializer);
+        sse_encode_opt_box_autoadd_i_32(lapTimeMs, serializer);
+        sse_encode_bool(clean, serializer);
+        sse_encode_bool(isBest, serializer);
+      case LapEventDto_Error(message: final message):
+        sse_encode_i_32(2, serializer);
+        sse_encode_String(message, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_lap_filter_dto(LapFilterDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_opt_String(self.track, serializer);
+    sse_encode_opt_String(self.carModel, serializer);
+    sse_encode_opt_box_autoadd_i_64(self.sessionId, serializer);
+    sse_encode_bool(self.cleanOnly, serializer);
+    sse_encode_bool(self.ownOnly, serializer);
+    sse_encode_opt_box_autoadd_u_32(self.limit, serializer);
+  }
+
+  @protected
   void sse_encode_list_String(List<String> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
@@ -697,10 +2894,103 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_list_ai_advice_dto(List<AiAdviceDto> self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_ai_advice_dto(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_ai_loss_dto(List<AiLossDto> self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_ai_loss_dto(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_day_dto(List<DayDto> self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_day_dto(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_lap_dto(List<LapDto> self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_lap_dto(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_prim_f_32_strict(Float32List self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    serializer.buffer.putFloat32List(self);
+  }
+
+  @protected
+  void sse_encode_list_prim_i_32_strict(Int32List self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    serializer.buffer.putInt32List(self);
+  }
+
+  @protected
+  void sse_encode_list_prim_i_64_strict(Int64List self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    serializer.buffer.putInt64List(self);
+  }
+
+  @protected
   void sse_encode_list_prim_u_8_strict(Uint8List self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     serializer.buffer.putUint8List(self);
+  }
+
+  @protected
+  void sse_encode_list_segment_dto(List<SegmentDto> self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_segment_dto(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_session_dto(List<SessionDto> self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_session_dto(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_track_car_dto(List<TrackCarDto> self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_track_car_dto(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_tyre_dto(List<TyreDto> self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_tyre_dto(item, serializer);
+    }
   }
 
   @protected
@@ -724,6 +3014,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_metrics_dto(MetricsDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_f_32(self.timeMs, serializer);
+    sse_encode_f_32(self.entrySpeedKmh, serializer);
+    sse_encode_f_32(self.exitSpeedKmh, serializer);
+    sse_encode_f_32(self.minSpeedKmh, serializer);
+    sse_encode_f_32(self.minSpeedPos, serializer);
+    sse_encode_opt_box_autoadd_f_32(self.brakeStartPos, serializer);
+    sse_encode_f_32(self.brakePeak, serializer);
+    sse_encode_opt_box_autoadd_f_32(self.brakeReleasePos, serializer);
+    sse_encode_opt_box_autoadd_f_32(self.fullThrottlePos, serializer);
+  }
+
+  @protected
   void sse_encode_opt_String(String? self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -731,6 +3035,174 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     if (self != null) {
       sse_encode_String(self, serializer);
     }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_f_32(double? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_f_32(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_i_32(int? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_i_32(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_i_64(PlatformInt64? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_i_64(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_lap_dto(LapDto? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_lap_dto(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_session_dto(SessionDto? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_session_dto(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_theoretical_dto(TheoreticalDto? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_theoretical_dto(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_u_32(int? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_u_32(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_u_64(BigInt? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_u_64(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_overview_dto(OverviewDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.track, serializer);
+    sse_encode_String(self.carModel, serializer);
+    sse_encode_String(self.trackName, serializer);
+    sse_encode_opt_box_autoadd_lap_dto(self.bestLap, serializer);
+    sse_encode_list_prim_f_32_strict(self.mapX, serializer);
+    sse_encode_list_prim_f_32_strict(self.mapZ, serializer);
+    sse_encode_opt_box_autoadd_theoretical_dto(self.bySectors, serializer);
+    sse_encode_opt_box_autoadd_theoretical_dto(self.bySegments, serializer);
+    sse_encode_opt_box_autoadd_session_dto(self.lastSession, serializer);
+    sse_encode_list_lap_dto(self.lastSessionLaps, serializer);
+  }
+
+  @protected
+  void sse_encode_progress_dto(ProgressDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_list_String(self.segmentNames, serializer);
+    sse_encode_list_day_dto(self.days, serializer);
+  }
+
+  @protected
+  void sse_encode_reference_dto(ReferenceDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    switch (self) {
+      case ReferenceDto_Best():
+        sse_encode_i_32(0, serializer);
+      case ReferenceDto_Lap(lapId: final lapId):
+        sse_encode_i_32(1, serializer);
+        sse_encode_i_64(lapId, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_segment_dto(SegmentDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_32(self.index, serializer);
+    sse_encode_String(self.name, serializer);
+    sse_encode_bool(self.isCorner, serializer);
+    sse_encode_f_32(self.start, serializer);
+    sse_encode_f_32(self.end, serializer);
+    sse_encode_f_32(self.deltaMs, serializer);
+    sse_encode_metrics_dto(self.lap, serializer);
+    sse_encode_metrics_dto(self.reference, serializer);
+  }
+
+  @protected
+  void sse_encode_session_dto(SessionDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_64(self.id, serializer);
+    sse_encode_String(self.startedAt, serializer);
+    sse_encode_String(self.track, serializer);
+    sse_encode_String(self.carModel, serializer);
+    sse_encode_String(self.sessionType, serializer);
+    sse_encode_String(self.source, serializer);
+  }
+
+  @protected
+  void sse_encode_theoretical_dto(TheoreticalDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_f_32(self.totalMs, serializer);
+    sse_encode_list_String(self.partNames, serializer);
+    sse_encode_list_prim_f_32_strict(self.partMs, serializer);
+    sse_encode_list_prim_i_64_strict(self.partLapIds, serializer);
+  }
+
+  @protected
+  void sse_encode_track_car_dto(TrackCarDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.track, serializer);
+    sse_encode_String(self.carModel, serializer);
+  }
+
+  @protected
+  void sse_encode_tyre_dto(TyreDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.wheel, serializer);
+    sse_encode_f_32(self.pressureMin, serializer);
+    sse_encode_f_32(self.pressureAvg, serializer);
+    sse_encode_f_32(self.pressureMax, serializer);
+    sse_encode_f_32(self.inWindow, serializer);
+    sse_encode_bool(self.low, serializer);
+    sse_encode_bool(self.high, serializer);
+    sse_encode_f_32(self.tempAvgC, serializer);
+    sse_encode_f_32(self.tempMaxC, serializer);
   }
 
   @protected
@@ -743,6 +3215,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   void sse_encode_u_32(int self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     serializer.buffer.putUint32(self);
+  }
+
+  @protected
+  void sse_encode_u_64(BigInt self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putBigUint64(self);
   }
 
   @protected

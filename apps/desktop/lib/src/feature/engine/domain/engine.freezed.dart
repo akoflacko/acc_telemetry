@@ -302,7 +302,8 @@ as String?,
 /// @nodoc
 mixin _$EngineSettings {
 
- int get wsPort; bool get mock;
+ int get wsPort; bool get mock;/// Polling and lap recording rate, Hz.
+ int get recordRateHz;
 /// Create a copy of EngineSettings
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -313,16 +314,16 @@ $EngineSettingsCopyWith<EngineSettings> get copyWith => _$EngineSettingsCopyWith
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is EngineSettings&&(identical(other.wsPort, wsPort) || other.wsPort == wsPort)&&(identical(other.mock, mock) || other.mock == mock));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is EngineSettings&&(identical(other.wsPort, wsPort) || other.wsPort == wsPort)&&(identical(other.mock, mock) || other.mock == mock)&&(identical(other.recordRateHz, recordRateHz) || other.recordRateHz == recordRateHz));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,wsPort,mock);
+int get hashCode => Object.hash(runtimeType,wsPort,mock,recordRateHz);
 
 @override
 String toString() {
-  return 'EngineSettings(wsPort: $wsPort, mock: $mock)';
+  return 'EngineSettings(wsPort: $wsPort, mock: $mock, recordRateHz: $recordRateHz)';
 }
 
 
@@ -333,7 +334,7 @@ abstract mixin class $EngineSettingsCopyWith<$Res>  {
   factory $EngineSettingsCopyWith(EngineSettings value, $Res Function(EngineSettings) _then) = _$EngineSettingsCopyWithImpl;
 @useResult
 $Res call({
- int wsPort, bool mock
+ int wsPort, bool mock, int recordRateHz
 });
 
 
@@ -350,11 +351,12 @@ class _$EngineSettingsCopyWithImpl<$Res>
 
 /// Create a copy of EngineSettings
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? wsPort = null,Object? mock = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? wsPort = null,Object? mock = null,Object? recordRateHz = null,}) {
   return _then(_self.copyWith(
 wsPort: null == wsPort ? _self.wsPort : wsPort // ignore: cast_nullable_to_non_nullable
 as int,mock: null == mock ? _self.mock : mock // ignore: cast_nullable_to_non_nullable
-as bool,
+as bool,recordRateHz: null == recordRateHz ? _self.recordRateHz : recordRateHz // ignore: cast_nullable_to_non_nullable
+as int,
   ));
 }
 
@@ -439,10 +441,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int wsPort,  bool mock)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int wsPort,  bool mock,  int recordRateHz)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _EngineSettings() when $default != null:
-return $default(_that.wsPort,_that.mock);case _:
+return $default(_that.wsPort,_that.mock,_that.recordRateHz);case _:
   return orElse();
 
 }
@@ -460,10 +462,10 @@ return $default(_that.wsPort,_that.mock);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int wsPort,  bool mock)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int wsPort,  bool mock,  int recordRateHz)  $default,) {final _that = this;
 switch (_that) {
 case _EngineSettings():
-return $default(_that.wsPort,_that.mock);case _:
+return $default(_that.wsPort,_that.mock,_that.recordRateHz);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -480,10 +482,10 @@ return $default(_that.wsPort,_that.mock);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int wsPort,  bool mock)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int wsPort,  bool mock,  int recordRateHz)?  $default,) {final _that = this;
 switch (_that) {
 case _EngineSettings() when $default != null:
-return $default(_that.wsPort,_that.mock);case _:
+return $default(_that.wsPort,_that.mock,_that.recordRateHz);case _:
   return null;
 
 }
@@ -495,11 +497,13 @@ return $default(_that.wsPort,_that.mock);case _:
 
 
 class _EngineSettings extends EngineSettings {
-  const _EngineSettings({this.wsPort = 9100, this.mock = false}): super._();
+  const _EngineSettings({this.wsPort = 9100, this.mock = false, this.recordRateHz = 100}): super._();
   
 
 @override@JsonKey() final  int wsPort;
 @override@JsonKey() final  bool mock;
+/// Polling and lap recording rate, Hz.
+@override@JsonKey() final  int recordRateHz;
 
 /// Create a copy of EngineSettings
 /// with the given fields replaced by the non-null parameter values.
@@ -511,16 +515,16 @@ _$EngineSettingsCopyWith<_EngineSettings> get copyWith => __$EngineSettingsCopyW
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _EngineSettings&&(identical(other.wsPort, wsPort) || other.wsPort == wsPort)&&(identical(other.mock, mock) || other.mock == mock));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _EngineSettings&&(identical(other.wsPort, wsPort) || other.wsPort == wsPort)&&(identical(other.mock, mock) || other.mock == mock)&&(identical(other.recordRateHz, recordRateHz) || other.recordRateHz == recordRateHz));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,wsPort,mock);
+int get hashCode => Object.hash(runtimeType,wsPort,mock,recordRateHz);
 
 @override
 String toString() {
-  return 'EngineSettings(wsPort: $wsPort, mock: $mock)';
+  return 'EngineSettings(wsPort: $wsPort, mock: $mock, recordRateHz: $recordRateHz)';
 }
 
 
@@ -531,7 +535,7 @@ abstract mixin class _$EngineSettingsCopyWith<$Res> implements $EngineSettingsCo
   factory _$EngineSettingsCopyWith(_EngineSettings value, $Res Function(_EngineSettings) _then) = __$EngineSettingsCopyWithImpl;
 @override @useResult
 $Res call({
- int wsPort, bool mock
+ int wsPort, bool mock, int recordRateHz
 });
 
 
@@ -548,11 +552,12 @@ class __$EngineSettingsCopyWithImpl<$Res>
 
 /// Create a copy of EngineSettings
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? wsPort = null,Object? mock = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? wsPort = null,Object? mock = null,Object? recordRateHz = null,}) {
   return _then(_EngineSettings(
 wsPort: null == wsPort ? _self.wsPort : wsPort // ignore: cast_nullable_to_non_nullable
 as int,mock: null == mock ? _self.mock : mock // ignore: cast_nullable_to_non_nullable
-as bool,
+as bool,recordRateHz: null == recordRateHz ? _self.recordRateHz : recordRateHz // ignore: cast_nullable_to_non_nullable
+as int,
   ));
 }
 

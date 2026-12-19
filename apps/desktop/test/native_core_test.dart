@@ -8,6 +8,10 @@ import 'package:acc_desktop/src/feature/engine/data/engine_datasource.dart';
 import 'package:acc_desktop/src/feature/engine/data/engine_repository.dart';
 import 'package:acc_desktop/src/feature/engine/domain/engine.dart';
 import 'package:acc_desktop/src/feature/engine/service/engine_service.dart';
+import 'package:acc_desktop/src/feature/laps/data/analysis_repository.dart';
+import 'package:acc_desktop/src/feature/laps/data/laps_datasource.dart';
+import 'package:acc_desktop/src/feature/laps/data/laps_repository.dart';
+import 'package:acc_desktop/src/feature/laps/service/laps_service.dart';
 import 'package:acc_desktop/src/feature/settings/data/settings_datasource.dart';
 import 'package:acc_desktop/src/feature/settings/data/settings_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -36,6 +40,12 @@ void main() {
         engine: EngineRepositoryImpl(const FrbEngineDataSource()),
         settings: SettingsRepositoryImpl(const FrbSettingsDataSource()),
       );
+      final laps = LapsService(
+        laps: LapsRepositoryImpl(const FrbLapsDataSource()),
+        analysis: AnalysisRepositoryImpl(const FrbLapsDataSource()),
+        settings: SettingsRepositoryImpl(const FrbSettingsDataSource()),
+      );
+      expect(await laps.pairs(), isEmpty, reason: 'a fresh database');
       expect(await service.settings(), const EngineSettings());
 
       final live = service.live.firstWhere((l) => l.track.isNotEmpty);

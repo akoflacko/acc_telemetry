@@ -51,7 +51,7 @@ enum BridgeStateDto {
   live,
 }
 
-/// User settings of the engine (persisted in SQLite).
+/// User settings of the engine (persisted in `SQLite`).
 class EngineSettings {
   /// WebSocket port for phones.
   final int wsPort;
@@ -59,15 +59,22 @@ class EngineSettings {
   /// Simulated telemetry instead of ACC.
   final bool mock;
 
-  const EngineSettings({required this.wsPort, required this.mock});
+  /// Polling and lap recording rate, Hz (10..500).
+  final int recordRateHz;
+
+  const EngineSettings({required this.wsPort, required this.mock, required this.recordRateHz});
 
   @override
-  int get hashCode => wsPort.hashCode ^ mock.hashCode;
+  int get hashCode => wsPort.hashCode ^ mock.hashCode ^ recordRateHz.hashCode;
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is EngineSettings && runtimeType == other.runtimeType && wsPort == other.wsPort && mock == other.mock;
+      other is EngineSettings &&
+          runtimeType == other.runtimeType &&
+          wsPort == other.wsPort &&
+          mock == other.mock &&
+          recordRateHz == other.recordRateHz;
 }
 
 /// Connection state shown in the UI.

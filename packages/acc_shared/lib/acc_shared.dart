@@ -1,5 +1,11 @@
-/// Domain models (and, later, chart widgets) shared by the ACC mobile and
-/// desktop apps. Plain Dart/Flutter: no protobuf, no ws, no FFI types.
+/// Domain models and chart widgets shared by the ACC mobile and desktop
+/// apps. Plain Dart/Flutter: no protobuf, no ws, no FFI types.
 library;
 
+export 'src/ai.dart';
+export 'src/charts/delta_chart.dart';
+export 'src/charts/line_chart.dart';
+export 'src/charts/track_map.dart';
+export 'src/format.dart';
+export 'src/laps.dart';
 export 'src/telemetry.dart';

@@ -14,9 +14,13 @@ crate-type = ["cdylib", "staticlib", "rlib"]
 acc_core = { path = "../../../crates/acc_core" }
 anyhow.workspace = true
 flutter_rust_bridge = "=2.13.0"
+serde_json.workspace = true
 tokio.workspace = true
 tracing.workspace = true
 tracing-subscriber.workspace = true
+
+[dev-dependencies]
+tempfile = "3"
 
 [lints.rust]
 unsafe_code = "deny"
@@ -26,5 +30,9 @@ unexpected_cfgs = { level = "warn", check-cfg = ['cfg(frb_expand)'] }
 all = { level = "warn", priority = -1 }
 pedantic = { level = "warn", priority = -1 }
 cast_possible_truncation = "allow"
+cast_precision_loss = "allow"
+cast_sign_loss = "allow"
+cast_possible_wrap = "allow"
 module_name_repetitions = "allow"
 needless_pass_by_value = "allow"
+struct_excessive_bools = "allow"

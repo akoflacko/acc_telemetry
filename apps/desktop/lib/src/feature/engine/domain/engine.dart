@@ -47,12 +47,20 @@ abstract class EngineStatus with _$EngineStatus {
 /// Persisted engine settings.
 @freezed
 abstract class EngineSettings with _$EngineSettings {
-  const factory EngineSettings({@Default(9100) int wsPort, @Default(false) bool mock}) = _EngineSettings;
+  const factory EngineSettings({
+    @Default(9100) int wsPort,
+    @Default(false) bool mock,
+
+    /// Polling and lap recording rate, Hz.
+    @Default(100) int recordRateHz,
+  }) = _EngineSettings;
 
   const EngineSettings._();
 
   /// Error message, or null when valid.
-  static String? validatePort(int port) => port < 1 || port > 65535 ? 'Port 1–65535' : null;
+  static String? validatePort(int port) => port < 1 || port > 65535 ? 'Порт 1–65535' : null;
+
+  static String? validateRate(int hz) => hz < 10 || hz > 500 ? 'Частота 10–500 Гц' : null;
 }
 
 /// Latest live values (30 Hz).

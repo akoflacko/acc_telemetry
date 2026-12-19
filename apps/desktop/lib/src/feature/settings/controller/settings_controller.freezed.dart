@@ -119,11 +119,11 @@ return ready(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  loading,TResult Function( EngineSettings settings,  bool saving,  String? error,  bool saved)?  ready,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  loading,TResult Function( EngineSettings engine,  AnalysisSettings analysis,  AiSettings ai,  List<TrackCar> pairs,  List<Lap> referenceLaps,  bool saving,  String? error,  String? saved)?  ready,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case SettingsLoading() when loading != null:
 return loading();case SettingsReady() when ready != null:
-return ready(_that.settings,_that.saving,_that.error,_that.saved);case _:
+return ready(_that.engine,_that.analysis,_that.ai,_that.pairs,_that.referenceLaps,_that.saving,_that.error,_that.saved);case _:
   return orElse();
 
 }
@@ -141,11 +141,11 @@ return ready(_that.settings,_that.saving,_that.error,_that.saved);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  loading,required TResult Function( EngineSettings settings,  bool saving,  String? error,  bool saved)  ready,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  loading,required TResult Function( EngineSettings engine,  AnalysisSettings analysis,  AiSettings ai,  List<TrackCar> pairs,  List<Lap> referenceLaps,  bool saving,  String? error,  String? saved)  ready,}) {final _that = this;
 switch (_that) {
 case SettingsLoading():
 return loading();case SettingsReady():
-return ready(_that.settings,_that.saving,_that.error,_that.saved);}
+return ready(_that.engine,_that.analysis,_that.ai,_that.pairs,_that.referenceLaps,_that.saving,_that.error,_that.saved);}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -159,11 +159,11 @@ return ready(_that.settings,_that.saving,_that.error,_that.saved);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  loading,TResult? Function( EngineSettings settings,  bool saving,  String? error,  bool saved)?  ready,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  loading,TResult? Function( EngineSettings engine,  AnalysisSettings analysis,  AiSettings ai,  List<TrackCar> pairs,  List<Lap> referenceLaps,  bool saving,  String? error,  String? saved)?  ready,}) {final _that = this;
 switch (_that) {
 case SettingsLoading() when loading != null:
 return loading();case SettingsReady() when ready != null:
-return ready(_that.settings,_that.saving,_that.error,_that.saved);case _:
+return ready(_that.engine,_that.analysis,_that.ai,_that.pairs,_that.referenceLaps,_that.saving,_that.error,_that.saved);case _:
   return null;
 
 }
@@ -207,13 +207,30 @@ String toString() {
 
 
 class SettingsReady implements SettingsState {
-  const SettingsReady(this.settings, {this.saving = false, this.error, this.saved = false});
+  const SettingsReady({required this.engine, required this.analysis, required this.ai, final  List<TrackCar> pairs = const <TrackCar>[], final  List<Lap> referenceLaps = const <Lap>[], this.saving = false, this.error, this.saved}): _pairs = pairs,_referenceLaps = referenceLaps;
   
 
- final  EngineSettings settings;
+ final  EngineSettings engine;
+ final  AnalysisSettings analysis;
+ final  AiSettings ai;
+ final  List<TrackCar> _pairs;
+@JsonKey() List<TrackCar> get pairs {
+  if (_pairs is EqualUnmodifiableListView) return _pairs;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_pairs);
+}
+
+ final  List<Lap> _referenceLaps;
+@JsonKey() List<Lap> get referenceLaps {
+  if (_referenceLaps is EqualUnmodifiableListView) return _referenceLaps;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_referenceLaps);
+}
+
 @JsonKey() final  bool saving;
  final  String? error;
-@JsonKey() final  bool saved;
+/// What was saved last, e.g. "Движок перезапущен".
+ final  String? saved;
 
 /// Create a copy of SettingsState
 /// with the given fields replaced by the non-null parameter values.
@@ -225,16 +242,16 @@ $SettingsReadyCopyWith<SettingsReady> get copyWith => _$SettingsReadyCopyWithImp
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SettingsReady&&(identical(other.settings, settings) || other.settings == settings)&&(identical(other.saving, saving) || other.saving == saving)&&(identical(other.error, error) || other.error == error)&&(identical(other.saved, saved) || other.saved == saved));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SettingsReady&&(identical(other.engine, engine) || other.engine == engine)&&(identical(other.analysis, analysis) || other.analysis == analysis)&&(identical(other.ai, ai) || other.ai == ai)&&const DeepCollectionEquality().equals(other._pairs, _pairs)&&const DeepCollectionEquality().equals(other._referenceLaps, _referenceLaps)&&(identical(other.saving, saving) || other.saving == saving)&&(identical(other.error, error) || other.error == error)&&(identical(other.saved, saved) || other.saved == saved));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,settings,saving,error,saved);
+int get hashCode => Object.hash(runtimeType,engine,analysis,ai,const DeepCollectionEquality().hash(_pairs),const DeepCollectionEquality().hash(_referenceLaps),saving,error,saved);
 
 @override
 String toString() {
-  return 'SettingsState.ready(settings: $settings, saving: $saving, error: $error, saved: $saved)';
+  return 'SettingsState.ready(engine: $engine, analysis: $analysis, ai: $ai, pairs: $pairs, referenceLaps: $referenceLaps, saving: $saving, error: $error, saved: $saved)';
 }
 
 
@@ -245,11 +262,11 @@ abstract mixin class $SettingsReadyCopyWith<$Res> implements $SettingsStateCopyW
   factory $SettingsReadyCopyWith(SettingsReady value, $Res Function(SettingsReady) _then) = _$SettingsReadyCopyWithImpl;
 @useResult
 $Res call({
- EngineSettings settings, bool saving, String? error, bool saved
+ EngineSettings engine, AnalysisSettings analysis, AiSettings ai, List<TrackCar> pairs, List<Lap> referenceLaps, bool saving, String? error, String? saved
 });
 
 
-$EngineSettingsCopyWith<$Res> get settings;
+$EngineSettingsCopyWith<$Res> get engine;$AnalysisSettingsCopyWith<$Res> get analysis;$AiSettingsCopyWith<$Res> get ai;
 
 }
 /// @nodoc
@@ -262,13 +279,17 @@ class _$SettingsReadyCopyWithImpl<$Res>
 
 /// Create a copy of SettingsState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? settings = null,Object? saving = null,Object? error = freezed,Object? saved = null,}) {
+@pragma('vm:prefer-inline') $Res call({Object? engine = null,Object? analysis = null,Object? ai = null,Object? pairs = null,Object? referenceLaps = null,Object? saving = null,Object? error = freezed,Object? saved = freezed,}) {
   return _then(SettingsReady(
-null == settings ? _self.settings : settings // ignore: cast_nullable_to_non_nullable
-as EngineSettings,saving: null == saving ? _self.saving : saving // ignore: cast_nullable_to_non_nullable
+engine: null == engine ? _self.engine : engine // ignore: cast_nullable_to_non_nullable
+as EngineSettings,analysis: null == analysis ? _self.analysis : analysis // ignore: cast_nullable_to_non_nullable
+as AnalysisSettings,ai: null == ai ? _self.ai : ai // ignore: cast_nullable_to_non_nullable
+as AiSettings,pairs: null == pairs ? _self._pairs : pairs // ignore: cast_nullable_to_non_nullable
+as List<TrackCar>,referenceLaps: null == referenceLaps ? _self._referenceLaps : referenceLaps // ignore: cast_nullable_to_non_nullable
+as List<Lap>,saving: null == saving ? _self.saving : saving // ignore: cast_nullable_to_non_nullable
 as bool,error: freezed == error ? _self.error : error // ignore: cast_nullable_to_non_nullable
-as String?,saved: null == saved ? _self.saved : saved // ignore: cast_nullable_to_non_nullable
-as bool,
+as String?,saved: freezed == saved ? _self.saved : saved // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 
@@ -276,10 +297,28 @@ as bool,
 /// with the given fields replaced by the non-null parameter values.
 @override
 @pragma('vm:prefer-inline')
-$EngineSettingsCopyWith<$Res> get settings {
+$EngineSettingsCopyWith<$Res> get engine {
   
-  return $EngineSettingsCopyWith<$Res>(_self.settings, (value) {
-    return _then(_self.copyWith(settings: value));
+  return $EngineSettingsCopyWith<$Res>(_self.engine, (value) {
+    return _then(_self.copyWith(engine: value));
+  });
+}/// Create a copy of SettingsState
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$AnalysisSettingsCopyWith<$Res> get analysis {
+  
+  return $AnalysisSettingsCopyWith<$Res>(_self.analysis, (value) {
+    return _then(_self.copyWith(analysis: value));
+  });
+}/// Create a copy of SettingsState
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$AiSettingsCopyWith<$Res> get ai {
+  
+  return $AiSettingsCopyWith<$Res>(_self.ai, (value) {
+    return _then(_self.copyWith(ai: value));
   });
 }
 }

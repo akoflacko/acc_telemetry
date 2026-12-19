@@ -17,6 +17,8 @@ pub struct EngineSettings {
     pub ws_port: u16,
     /// Simulated telemetry instead of ACC.
     pub mock: bool,
+    /// Polling and lap recording rate, Hz (10..500).
+    pub record_rate_hz: u32,
 }
 
 /// What the bridge is doing.

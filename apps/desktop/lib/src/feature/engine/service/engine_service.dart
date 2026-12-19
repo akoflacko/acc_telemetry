@@ -24,7 +24,7 @@ final class EngineService {
 
   /// Saves [settings] and restarts the engine with them.
   Future<void> applySettings(EngineSettings settings) async {
-    final error = EngineSettings.validatePort(settings.wsPort);
+    final error = EngineSettings.validatePort(settings.wsPort) ?? EngineSettings.validateRate(settings.recordRateHz);
     if (error != null) throw ArgumentError(error);
     await _settings.save(settings);
     await _engine.start(settings);

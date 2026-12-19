@@ -16,7 +16,8 @@ final class EngineRepositoryImpl implements EngineRepository {
   final EngineDataSource _source;
 
   @override
-  Future<void> start(EngineSettings settings) => _source.start(wsPort: settings.wsPort, mock: settings.mock);
+  Future<void> start(EngineSettings settings) =>
+      _source.start(wsPort: settings.wsPort, mock: settings.mock, recordRateHz: settings.recordRateHz);
 
   @override
   Future<void> stop() => _source.stop();

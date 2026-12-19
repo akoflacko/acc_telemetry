@@ -6,7 +6,11 @@
 // Static analysis wrongly picks the IO variant, thus ignore this
 // ignore_for_file: argument_type_not_assignable
 
+import 'api/ai.dart';
+import 'api/analysis.dart';
 import 'api/engine.dart';
+import 'api/laps.dart';
+import 'api/settings.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'frb_generated.dart';
@@ -27,6 +31,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RustStreamSink<EngineStatusDto> dco_decode_StreamSink_engine_status_dto_Sse(dynamic raw);
 
   @protected
+  RustStreamSink<LapEventDto> dco_decode_StreamSink_lap_event_dto_Sse(dynamic raw);
+
+  @protected
   RustStreamSink<LiveTelemetryDto> dco_decode_StreamSink_live_telemetry_dto_Sse(dynamic raw);
 
   @protected
@@ -36,13 +43,79 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AccStatusDto dco_decode_acc_status_dto(dynamic raw);
 
   @protected
+  AiAdviceDto dco_decode_ai_advice_dto(dynamic raw);
+
+  @protected
+  AiAnswerDto dco_decode_ai_answer_dto(dynamic raw);
+
+  @protected
+  AiFailureKind dco_decode_ai_failure_kind(dynamic raw);
+
+  @protected
+  AiLossDto dco_decode_ai_loss_dto(dynamic raw);
+
+  @protected
+  AiOutcomeDto dco_decode_ai_outcome_dto(dynamic raw);
+
+  @protected
+  AiPreviewDto dco_decode_ai_preview_dto(dynamic raw);
+
+  @protected
+  AiSettingsDto dco_decode_ai_settings_dto(dynamic raw);
+
+  @protected
+  AiTextOutcomeDto dco_decode_ai_text_outcome_dto(dynamic raw);
+
+  @protected
+  AnalysisSettingsDto dco_decode_analysis_settings_dto(dynamic raw);
+
+  @protected
   bool dco_decode_bool(dynamic raw);
+
+  @protected
+  AiAnswerDto dco_decode_box_autoadd_ai_answer_dto(dynamic raw);
+
+  @protected
+  AnalysisSettingsDto dco_decode_box_autoadd_analysis_settings_dto(dynamic raw);
 
   @protected
   EngineSettings dco_decode_box_autoadd_engine_settings(dynamic raw);
 
   @protected
+  double dco_decode_box_autoadd_f_32(dynamic raw);
+
+  @protected
+  int dco_decode_box_autoadd_i_32(dynamic raw);
+
+  @protected
+  PlatformInt64 dco_decode_box_autoadd_i_64(dynamic raw);
+
+  @protected
+  LapDto dco_decode_box_autoadd_lap_dto(dynamic raw);
+
+  @protected
+  LapFilterDto dco_decode_box_autoadd_lap_filter_dto(dynamic raw);
+
+  @protected
+  SessionDto dco_decode_box_autoadd_session_dto(dynamic raw);
+
+  @protected
+  TheoreticalDto dco_decode_box_autoadd_theoretical_dto(dynamic raw);
+
+  @protected
+  int dco_decode_box_autoadd_u_32(dynamic raw);
+
+  @protected
+  BigInt dco_decode_box_autoadd_u_64(dynamic raw);
+
+  @protected
   BridgeStateDto dco_decode_bridge_state_dto(dynamic raw);
+
+  @protected
+  ChannelsDto dco_decode_channels_dto(dynamic raw);
+
+  @protected
+  DayDto dco_decode_day_dto(dynamic raw);
 
   @protected
   EngineSettings dco_decode_engine_settings(dynamic raw);
@@ -57,22 +130,127 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int dco_decode_i_32(dynamic raw);
 
   @protected
+  PlatformInt64 dco_decode_i_64(dynamic raw);
+
+  @protected
+  ImportResultDto dco_decode_import_result_dto(dynamic raw);
+
+  @protected
+  LapAnalysisDto dco_decode_lap_analysis_dto(dynamic raw);
+
+  @protected
+  LapDto dco_decode_lap_dto(dynamic raw);
+
+  @protected
+  LapEventDto dco_decode_lap_event_dto(dynamic raw);
+
+  @protected
+  LapFilterDto dco_decode_lap_filter_dto(dynamic raw);
+
+  @protected
   List<String> dco_decode_list_String(dynamic raw);
+
+  @protected
+  List<AiAdviceDto> dco_decode_list_ai_advice_dto(dynamic raw);
+
+  @protected
+  List<AiLossDto> dco_decode_list_ai_loss_dto(dynamic raw);
+
+  @protected
+  List<DayDto> dco_decode_list_day_dto(dynamic raw);
+
+  @protected
+  List<LapDto> dco_decode_list_lap_dto(dynamic raw);
+
+  @protected
+  Float32List dco_decode_list_prim_f_32_strict(dynamic raw);
+
+  @protected
+  Int32List dco_decode_list_prim_i_32_strict(dynamic raw);
+
+  @protected
+  Int64List dco_decode_list_prim_i_64_strict(dynamic raw);
 
   @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
 
   @protected
+  List<SegmentDto> dco_decode_list_segment_dto(dynamic raw);
+
+  @protected
+  List<SessionDto> dco_decode_list_session_dto(dynamic raw);
+
+  @protected
+  List<TrackCarDto> dco_decode_list_track_car_dto(dynamic raw);
+
+  @protected
+  List<TyreDto> dco_decode_list_tyre_dto(dynamic raw);
+
+  @protected
   LiveTelemetryDto dco_decode_live_telemetry_dto(dynamic raw);
 
   @protected
+  MetricsDto dco_decode_metrics_dto(dynamic raw);
+
+  @protected
   String? dco_decode_opt_String(dynamic raw);
+
+  @protected
+  double? dco_decode_opt_box_autoadd_f_32(dynamic raw);
+
+  @protected
+  int? dco_decode_opt_box_autoadd_i_32(dynamic raw);
+
+  @protected
+  PlatformInt64? dco_decode_opt_box_autoadd_i_64(dynamic raw);
+
+  @protected
+  LapDto? dco_decode_opt_box_autoadd_lap_dto(dynamic raw);
+
+  @protected
+  SessionDto? dco_decode_opt_box_autoadd_session_dto(dynamic raw);
+
+  @protected
+  TheoreticalDto? dco_decode_opt_box_autoadd_theoretical_dto(dynamic raw);
+
+  @protected
+  int? dco_decode_opt_box_autoadd_u_32(dynamic raw);
+
+  @protected
+  BigInt? dco_decode_opt_box_autoadd_u_64(dynamic raw);
+
+  @protected
+  OverviewDto dco_decode_overview_dto(dynamic raw);
+
+  @protected
+  ProgressDto dco_decode_progress_dto(dynamic raw);
+
+  @protected
+  ReferenceDto dco_decode_reference_dto(dynamic raw);
+
+  @protected
+  SegmentDto dco_decode_segment_dto(dynamic raw);
+
+  @protected
+  SessionDto dco_decode_session_dto(dynamic raw);
+
+  @protected
+  TheoreticalDto dco_decode_theoretical_dto(dynamic raw);
+
+  @protected
+  TrackCarDto dco_decode_track_car_dto(dynamic raw);
+
+  @protected
+  TyreDto dco_decode_tyre_dto(dynamic raw);
 
   @protected
   int dco_decode_u_16(dynamic raw);
 
   @protected
   int dco_decode_u_32(dynamic raw);
+
+  @protected
+  BigInt dco_decode_u_64(dynamic raw);
 
   @protected
   int dco_decode_u_8(dynamic raw);
@@ -87,6 +265,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RustStreamSink<EngineStatusDto> sse_decode_StreamSink_engine_status_dto_Sse(SseDeserializer deserializer);
 
   @protected
+  RustStreamSink<LapEventDto> sse_decode_StreamSink_lap_event_dto_Sse(SseDeserializer deserializer);
+
+  @protected
   RustStreamSink<LiveTelemetryDto> sse_decode_StreamSink_live_telemetry_dto_Sse(SseDeserializer deserializer);
 
   @protected
@@ -96,13 +277,79 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AccStatusDto sse_decode_acc_status_dto(SseDeserializer deserializer);
 
   @protected
+  AiAdviceDto sse_decode_ai_advice_dto(SseDeserializer deserializer);
+
+  @protected
+  AiAnswerDto sse_decode_ai_answer_dto(SseDeserializer deserializer);
+
+  @protected
+  AiFailureKind sse_decode_ai_failure_kind(SseDeserializer deserializer);
+
+  @protected
+  AiLossDto sse_decode_ai_loss_dto(SseDeserializer deserializer);
+
+  @protected
+  AiOutcomeDto sse_decode_ai_outcome_dto(SseDeserializer deserializer);
+
+  @protected
+  AiPreviewDto sse_decode_ai_preview_dto(SseDeserializer deserializer);
+
+  @protected
+  AiSettingsDto sse_decode_ai_settings_dto(SseDeserializer deserializer);
+
+  @protected
+  AiTextOutcomeDto sse_decode_ai_text_outcome_dto(SseDeserializer deserializer);
+
+  @protected
+  AnalysisSettingsDto sse_decode_analysis_settings_dto(SseDeserializer deserializer);
+
+  @protected
   bool sse_decode_bool(SseDeserializer deserializer);
+
+  @protected
+  AiAnswerDto sse_decode_box_autoadd_ai_answer_dto(SseDeserializer deserializer);
+
+  @protected
+  AnalysisSettingsDto sse_decode_box_autoadd_analysis_settings_dto(SseDeserializer deserializer);
 
   @protected
   EngineSettings sse_decode_box_autoadd_engine_settings(SseDeserializer deserializer);
 
   @protected
+  double sse_decode_box_autoadd_f_32(SseDeserializer deserializer);
+
+  @protected
+  int sse_decode_box_autoadd_i_32(SseDeserializer deserializer);
+
+  @protected
+  PlatformInt64 sse_decode_box_autoadd_i_64(SseDeserializer deserializer);
+
+  @protected
+  LapDto sse_decode_box_autoadd_lap_dto(SseDeserializer deserializer);
+
+  @protected
+  LapFilterDto sse_decode_box_autoadd_lap_filter_dto(SseDeserializer deserializer);
+
+  @protected
+  SessionDto sse_decode_box_autoadd_session_dto(SseDeserializer deserializer);
+
+  @protected
+  TheoreticalDto sse_decode_box_autoadd_theoretical_dto(SseDeserializer deserializer);
+
+  @protected
+  int sse_decode_box_autoadd_u_32(SseDeserializer deserializer);
+
+  @protected
+  BigInt sse_decode_box_autoadd_u_64(SseDeserializer deserializer);
+
+  @protected
   BridgeStateDto sse_decode_bridge_state_dto(SseDeserializer deserializer);
+
+  @protected
+  ChannelsDto sse_decode_channels_dto(SseDeserializer deserializer);
+
+  @protected
+  DayDto sse_decode_day_dto(SseDeserializer deserializer);
 
   @protected
   EngineSettings sse_decode_engine_settings(SseDeserializer deserializer);
@@ -117,22 +364,127 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int sse_decode_i_32(SseDeserializer deserializer);
 
   @protected
+  PlatformInt64 sse_decode_i_64(SseDeserializer deserializer);
+
+  @protected
+  ImportResultDto sse_decode_import_result_dto(SseDeserializer deserializer);
+
+  @protected
+  LapAnalysisDto sse_decode_lap_analysis_dto(SseDeserializer deserializer);
+
+  @protected
+  LapDto sse_decode_lap_dto(SseDeserializer deserializer);
+
+  @protected
+  LapEventDto sse_decode_lap_event_dto(SseDeserializer deserializer);
+
+  @protected
+  LapFilterDto sse_decode_lap_filter_dto(SseDeserializer deserializer);
+
+  @protected
   List<String> sse_decode_list_String(SseDeserializer deserializer);
+
+  @protected
+  List<AiAdviceDto> sse_decode_list_ai_advice_dto(SseDeserializer deserializer);
+
+  @protected
+  List<AiLossDto> sse_decode_list_ai_loss_dto(SseDeserializer deserializer);
+
+  @protected
+  List<DayDto> sse_decode_list_day_dto(SseDeserializer deserializer);
+
+  @protected
+  List<LapDto> sse_decode_list_lap_dto(SseDeserializer deserializer);
+
+  @protected
+  Float32List sse_decode_list_prim_f_32_strict(SseDeserializer deserializer);
+
+  @protected
+  Int32List sse_decode_list_prim_i_32_strict(SseDeserializer deserializer);
+
+  @protected
+  Int64List sse_decode_list_prim_i_64_strict(SseDeserializer deserializer);
 
   @protected
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
 
   @protected
+  List<SegmentDto> sse_decode_list_segment_dto(SseDeserializer deserializer);
+
+  @protected
+  List<SessionDto> sse_decode_list_session_dto(SseDeserializer deserializer);
+
+  @protected
+  List<TrackCarDto> sse_decode_list_track_car_dto(SseDeserializer deserializer);
+
+  @protected
+  List<TyreDto> sse_decode_list_tyre_dto(SseDeserializer deserializer);
+
+  @protected
   LiveTelemetryDto sse_decode_live_telemetry_dto(SseDeserializer deserializer);
 
   @protected
+  MetricsDto sse_decode_metrics_dto(SseDeserializer deserializer);
+
+  @protected
   String? sse_decode_opt_String(SseDeserializer deserializer);
+
+  @protected
+  double? sse_decode_opt_box_autoadd_f_32(SseDeserializer deserializer);
+
+  @protected
+  int? sse_decode_opt_box_autoadd_i_32(SseDeserializer deserializer);
+
+  @protected
+  PlatformInt64? sse_decode_opt_box_autoadd_i_64(SseDeserializer deserializer);
+
+  @protected
+  LapDto? sse_decode_opt_box_autoadd_lap_dto(SseDeserializer deserializer);
+
+  @protected
+  SessionDto? sse_decode_opt_box_autoadd_session_dto(SseDeserializer deserializer);
+
+  @protected
+  TheoreticalDto? sse_decode_opt_box_autoadd_theoretical_dto(SseDeserializer deserializer);
+
+  @protected
+  int? sse_decode_opt_box_autoadd_u_32(SseDeserializer deserializer);
+
+  @protected
+  BigInt? sse_decode_opt_box_autoadd_u_64(SseDeserializer deserializer);
+
+  @protected
+  OverviewDto sse_decode_overview_dto(SseDeserializer deserializer);
+
+  @protected
+  ProgressDto sse_decode_progress_dto(SseDeserializer deserializer);
+
+  @protected
+  ReferenceDto sse_decode_reference_dto(SseDeserializer deserializer);
+
+  @protected
+  SegmentDto sse_decode_segment_dto(SseDeserializer deserializer);
+
+  @protected
+  SessionDto sse_decode_session_dto(SseDeserializer deserializer);
+
+  @protected
+  TheoreticalDto sse_decode_theoretical_dto(SseDeserializer deserializer);
+
+  @protected
+  TrackCarDto sse_decode_track_car_dto(SseDeserializer deserializer);
+
+  @protected
+  TyreDto sse_decode_tyre_dto(SseDeserializer deserializer);
 
   @protected
   int sse_decode_u_16(SseDeserializer deserializer);
 
   @protected
   int sse_decode_u_32(SseDeserializer deserializer);
+
+  @protected
+  BigInt sse_decode_u_64(SseDeserializer deserializer);
 
   @protected
   int sse_decode_u_8(SseDeserializer deserializer);
@@ -147,6 +499,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_StreamSink_engine_status_dto_Sse(RustStreamSink<EngineStatusDto> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_StreamSink_lap_event_dto_Sse(RustStreamSink<LapEventDto> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_StreamSink_live_telemetry_dto_Sse(RustStreamSink<LiveTelemetryDto> self, SseSerializer serializer);
 
   @protected
@@ -156,13 +511,79 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_acc_status_dto(AccStatusDto self, SseSerializer serializer);
 
   @protected
+  void sse_encode_ai_advice_dto(AiAdviceDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_ai_answer_dto(AiAnswerDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_ai_failure_kind(AiFailureKind self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_ai_loss_dto(AiLossDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_ai_outcome_dto(AiOutcomeDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_ai_preview_dto(AiPreviewDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_ai_settings_dto(AiSettingsDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_ai_text_outcome_dto(AiTextOutcomeDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_analysis_settings_dto(AnalysisSettingsDto self, SseSerializer serializer);
+
+  @protected
   void sse_encode_bool(bool self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_ai_answer_dto(AiAnswerDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_analysis_settings_dto(AnalysisSettingsDto self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_engine_settings(EngineSettings self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_f_32(double self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_i_32(int self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_i_64(PlatformInt64 self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_lap_dto(LapDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_lap_filter_dto(LapFilterDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_session_dto(SessionDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_theoretical_dto(TheoreticalDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_u_64(BigInt self, SseSerializer serializer);
+
+  @protected
   void sse_encode_bridge_state_dto(BridgeStateDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_channels_dto(ChannelsDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_day_dto(DayDto self, SseSerializer serializer);
 
   @protected
   void sse_encode_engine_settings(EngineSettings self, SseSerializer serializer);
@@ -177,22 +598,127 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_i_32(int self, SseSerializer serializer);
 
   @protected
+  void sse_encode_i_64(PlatformInt64 self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_import_result_dto(ImportResultDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_lap_analysis_dto(LapAnalysisDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_lap_dto(LapDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_lap_event_dto(LapEventDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_lap_filter_dto(LapFilterDto self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_String(List<String> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_ai_advice_dto(List<AiAdviceDto> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_ai_loss_dto(List<AiLossDto> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_day_dto(List<DayDto> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_lap_dto(List<LapDto> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_prim_f_32_strict(Float32List self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_prim_i_32_strict(Int32List self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_prim_i_64_strict(Int64List self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_prim_u_8_strict(Uint8List self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_segment_dto(List<SegmentDto> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_session_dto(List<SessionDto> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_track_car_dto(List<TrackCarDto> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_tyre_dto(List<TyreDto> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_live_telemetry_dto(LiveTelemetryDto self, SseSerializer serializer);
 
   @protected
+  void sse_encode_metrics_dto(MetricsDto self, SseSerializer serializer);
+
+  @protected
   void sse_encode_opt_String(String? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_f_32(double? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_i_32(int? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_i_64(PlatformInt64? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_lap_dto(LapDto? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_session_dto(SessionDto? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_theoretical_dto(TheoreticalDto? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_u_32(int? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_u_64(BigInt? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_overview_dto(OverviewDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_progress_dto(ProgressDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_reference_dto(ReferenceDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_segment_dto(SegmentDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_session_dto(SessionDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_theoretical_dto(TheoreticalDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_track_car_dto(TrackCarDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_tyre_dto(TyreDto self, SseSerializer serializer);
 
   @protected
   void sse_encode_u_16(int self, SseSerializer serializer);
 
   @protected
   void sse_encode_u_32(int self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_u_64(BigInt self, SseSerializer serializer);
 
   @protected
   void sse_encode_u_8(int self, SseSerializer serializer);

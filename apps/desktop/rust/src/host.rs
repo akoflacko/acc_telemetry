@@ -4,6 +4,7 @@
 
 use std::sync::{Arc, Mutex, OnceLock};
 
+use acc_core::engine::EngineEvent;
 use acc_core::pb::{self, frame::Payload};
 use acc_core::store::Store;
 use acc_core::{Engine, EngineConfig, EngineStatus};
@@ -13,9 +14,11 @@ use tokio::sync::{broadcast, watch};
 use tokio::task::JoinHandle;
 
 use crate::api::engine::{AccStatusDto, BridgeStateDto, EngineSettings, EngineStatusDto, LiveTelemetryDto};
+use crate::api::laps::LapEventDto;
 
 const KEY_WS_PORT: &str = "ws_port";
 const KEY_MOCK: &str = "mock";
+const KEY_RECORD_RATE: &str = "record_rate_hz";
 
 /// See the module docs.
 #[derive(Debug)]
@@ -24,6 +27,7 @@ pub struct Host {
     state: Mutex<State>,
     status: watch::Sender<EngineStatusDto>,
     live: broadcast::Sender<LiveTelemetryDto>,
+    lap_events: broadcast::Sender<LapEventDto>,
 }
 
 #[derive(Debug, Default)]
@@ -81,7 +85,52 @@ impl Host {
             state: Mutex::default(),
             status: watch::channel(stopped_status(None)).0,
             live: broadcast::channel(64).0,
+            lap_events: broadcast::channel(64).0,
         }
+    }
+
+    /// Runs `future` to completion on the core runtime (from a FRB worker thread).
+    pub fn block_on<F: Future>(&self, future: F) -> F::Output {
+        self.runtime.block_on(future)
+    }
+
+    /// The open database.
+    ///
+    /// # Errors
+    /// When [`Host::open_store`] was not called.
+    pub fn store(&self) -> anyhow::Result<Arc<Mutex<Store>>> {
+        self.lock().store.clone().context("database is not open")
+    }
+
+    /// Runs `f` with the locked database.
+    ///
+    /// # Errors
+    /// No database, or `f`'s error.
+    pub fn with_store<T>(&self, f: impl FnOnce(&mut Store) -> anyhow::Result<T>) -> anyhow::Result<T> {
+        let store = self.store()?;
+        let mut guard = store.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        f(&mut guard)
+    }
+
+    /// A string setting.
+    ///
+    /// # Errors
+    /// Database errors.
+    pub fn setting(&self, key: &str) -> anyhow::Result<Option<String>> {
+        self.with_store(|s| Ok(s.setting(key)?))
+    }
+
+    /// Sets a string setting.
+    ///
+    /// # Errors
+    /// Database errors.
+    pub fn set_setting(&self, key: &str, value: &str) -> anyhow::Result<()> {
+        self.with_store(|s| Ok(s.set_setting(key, value)?))
+    }
+
+    #[must_use]
+    pub fn subscribe_lap_events(&self) -> broadcast::Receiver<LapEventDto> {
+        self.lap_events.subscribe()
     }
 
     pub fn spawn<F>(&self, future: F)
@@ -112,7 +161,11 @@ impl Host {
     /// Database errors.
     pub fn settings(&self) -> anyhow::Result<EngineSettings> {
         let state = self.lock();
-        let mut settings = EngineSettings { ws_port: acc_core::engine::DEFAULT_WS_PORT, mock: false };
+        let mut settings = EngineSettings {
+            ws_port: acc_core::engine::DEFAULT_WS_PORT,
+            mock: false,
+            record_rate_hz: acc_core::pump::DEFAULT_TICK_HZ,
+        };
         if let Some(store) = &state.store {
             let store = store.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
             if let Some(port) = store.setting(KEY_WS_PORT)?.and_then(|p| p.parse().ok()) {
@@ -120,6 +173,9 @@ impl Host {
             }
             if let Some(mock) = store.setting(KEY_MOCK)? {
                 settings.mock = mock == "true";
+            }
+            if let Some(rate) = store.setting(KEY_RECORD_RATE)?.and_then(|r| r.parse().ok()) {
+                settings.record_rate_hz = rate;
             }
         }
         Ok(settings)
@@ -135,6 +191,7 @@ impl Host {
         let store = store.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         store.set_setting(KEY_WS_PORT, &settings.ws_port.to_string())?;
         store.set_setting(KEY_MOCK, if settings.mock { "true" } else { "false" })?;
+        store.set_setting(KEY_RECORD_RATE, &settings.record_rate_hz.clamp(10, 500).to_string())?;
         Ok(())
     }
 
@@ -157,6 +214,7 @@ impl Host {
         let forwarders = vec![
             self.runtime.spawn(forward_status(engine.status(), self.status.clone())),
             self.runtime.spawn(forward_live(engine.frames(), self.live.clone())),
+            self.runtime.spawn(forward_lap_events(engine.events(), self.lap_events.clone())),
         ];
         let mut state = self.lock();
         state.engine = Some(engine);
@@ -206,6 +264,18 @@ async fn forward_status(mut from: watch::Receiver<EngineStatus>, to: watch::Send
         });
         if from.changed().await.is_err() {
             break;
+        }
+    }
+}
+
+async fn forward_lap_events(mut from: broadcast::Receiver<EngineEvent>, to: broadcast::Sender<LapEventDto>) {
+    loop {
+        match from.recv().await {
+            Ok(event) => {
+                let _ = to.send(crate::api::laps::lap_event_dto(&event));
+            }
+            Err(broadcast::error::RecvError::Lagged(_)) => {}
+            Err(broadcast::error::RecvError::Closed) => break,
         }
     }
 }
@@ -305,8 +375,11 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         let db = dir.join("acc.sqlite");
         host.open_store(db.to_str().unwrap()).unwrap();
-        assert_eq!(host.settings().unwrap(), EngineSettings { ws_port: 9100, mock: false });
-        let settings = EngineSettings { ws_port: 0, mock: true };
+        assert_eq!(
+            host.settings().unwrap(),
+            EngineSettings { ws_port: 9100, mock: false, record_rate_hz: 100 }
+        );
+        let settings = EngineSettings { ws_port: 0, mock: true, record_rate_hz: 50 };
         host.save_settings(&settings).unwrap();
         assert_eq!(host.settings().unwrap(), settings);
 
@@ -340,7 +413,7 @@ mod tests {
         let host = Host::new();
         let blocker = std::net::TcpListener::bind("0.0.0.0:0").unwrap();
         let port = blocker.local_addr().unwrap().port();
-        let err = host.start(&EngineSettings { ws_port: port, mock: true }).unwrap_err();
+        let err = host.start(&EngineSettings { ws_port: port, mock: true, record_rate_hz: 100 }).unwrap_err();
         assert!(format!("{err:#}").contains("cannot listen"));
         let status = host.subscribe_status().borrow().clone();
         assert_eq!(status.state, BridgeStateDto::Stopped);
