@@ -15,6 +15,7 @@ dependencies:
     sdk: flutter
   freezed_annotation: ^3.1.0
   meta: ^1.17.0
+  mobile_scanner: ^7.5.1
   protobuf: ^6.1.0
   shared_preferences: ^2.5.5
   wakelock_plus: ^1.6.1

@@ -63,4 +63,39 @@ void main() {
     expect(ServerAddress.validatePort('0'), isNotNull);
     expect(ServerAddress.validatePort('9100'), isNull);
   });
+
+  test('QR codes: ws://host:port/ and host:port', () {
+    expect(ServerAddress.fromScan('ws://192.168.1.20:9100/'), const ServerAddress(host: '192.168.1.20'));
+    expect(ServerAddress.fromScan(' 192.168.1.21:9200 '), const ServerAddress(host: '192.168.1.21', port: 9200));
+    expect(
+      ServerAddress.fromScan('ws://gaming-pc.local:9300'),
+      const ServerAddress(host: 'gaming-pc.local', port: 9300),
+    );
+    expect(ServerAddress.fromScan('ws://10.0.0.5'), const ServerAddress(host: '10.0.0.5'));
+    expect(ServerAddress.fromScan('https://example.com/'), isNull);
+    expect(ServerAddress.fromScan('hello world'), isNull);
+    expect(ServerAddress.fromScan('ws://999.1.1.1:9100/'), isNull);
+    expect(ServerAddress.fromScan(''), isNull);
+  });
+
+  test('a scanned bridge QR code connects right away', () async {
+    final s = makeService();
+    final c = ConnectionController(service: s.service)
+      ..load()
+      ..submitScanned('ws://192.168.1.20:9100/');
+    await idle(c);
+    expect(c.state, const ConnectionFormState.submitted(ServerAddress(host: '192.168.1.20')));
+    expect(s.telemetry.connected.single.toString(), 'ws://192.168.1.20:9100/');
+    expect(s.storage.value, (host: '192.168.1.20', port: 9100), reason: 'remembered like a typed address');
+  });
+
+  test('a foreign QR code shows an error and does not connect', () async {
+    final s = makeService();
+    final c = ConnectionController(service: s.service)
+      ..load()
+      ..submitScanned('https://example.com/menu');
+    await idle(c);
+    expect((c.state as ConnectionFormReady).error, contains('QR'));
+    expect(s.telemetry.connected, isEmpty);
+  });
 }

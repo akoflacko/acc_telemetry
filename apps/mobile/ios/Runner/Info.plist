@@ -41,6 +41,8 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Scans the QR code of the ACC bridge on your PC to connect.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Connects to the ACC bridge running on your PC to show live telemetry.</string>
 	<key>UIRequiresFullScreen</key>

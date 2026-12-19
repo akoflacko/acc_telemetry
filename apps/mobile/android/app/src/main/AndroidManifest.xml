@@ -1,6 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- WebSocket connection to the bridge on the local network. -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- QR code scanning of the bridge address. -->
+    <uses-permission android:name="android.permission.CAMERA"/>
     <application
         android:label="ACC Dashboard"
         android:name="${applicationName}"

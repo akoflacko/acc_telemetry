@@ -54,6 +54,21 @@ final class ConnectionController extends StateController<ConnectionFormState> wi
     name: 'submit',
   );
 
+  /// A scanned QR code: connect right away when it is a bridge address.
+  void submitScanned(String raw) => handle(
+    () async {
+      final address = ServerAddress.fromScan(raw);
+      if (address == null) {
+        setState(ConnectionFormState.ready(saved: _saved, error: 'QR-код не похож на адрес моста: $raw'));
+        return;
+      }
+      await _service.connect(address);
+      setState(ConnectionFormState.submitted(address));
+    },
+    error: (e, _) async => setState(ConnectionFormState.ready(saved: _saved, error: '$e')),
+    name: 'submitScanned',
+  );
+
   /// Back from the dashboard: show the form again.
   void reset() => handle(() async => setState(ConnectionFormState.ready(saved: _saved)), name: 'reset');
 }

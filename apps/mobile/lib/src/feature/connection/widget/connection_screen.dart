@@ -2,6 +2,7 @@ import 'package:acc_dashboard/src/app/dependencies.dart';
 import 'package:acc_dashboard/src/core/palette.dart';
 import 'package:acc_dashboard/src/feature/connection/controller/connection_controller.dart';
 import 'package:acc_dashboard/src/feature/connection/domain/server_address.dart';
+import 'package:acc_dashboard/src/feature/connection/widget/qr_scan_screen.dart';
 import 'package:acc_dashboard/src/feature/telemetry/widget/dashboard_screen.dart';
 import 'package:control/control.dart';
 import 'package:flutter/material.dart';
@@ -9,7 +10,10 @@ import 'package:flutter/services.dart';
 
 /// Enter the IP and port of the bridge; the last address is prefilled.
 class ConnectionScreen extends StatefulWidget {
-  const ConnectionScreen({super.key});
+  const ConnectionScreen({this.scan = QrScanScreen.scan, super.key});
+
+  /// Opens the QR scanner and returns the scanned text (injected in tests).
+  final Future<String?> Function(BuildContext context) scan;
 
   @override
   State<ConnectionScreen> createState() => _ConnectionScreenState();
@@ -51,6 +55,11 @@ class _ConnectionScreenState extends State<ConnectionScreen> {
 
   void _submit() => _controller.submit(_host.text, _port.text);
 
+  Future<void> _scan() async {
+    final text = await widget.scan(context);
+    if (text != null && mounted) _controller.submitScanned(text);
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     body: SafeArea(
@@ -72,7 +81,7 @@ class _ConnectionScreenState extends State<ConnectionScreen> {
                   ),
                   const SizedBox(height: 4),
                   const Text(
-                    'Run acc-bridge on the PC and enter the address it prints.',
+                    'Run acc-bridge or the desktop app on the PC, then scan its QR code or enter the address it shows.',
                     style: TextStyle(color: Palette.textDim),
                   ),
                   const SizedBox(height: 24),
@@ -103,6 +112,13 @@ class _ConnectionScreenState extends State<ConnectionScreen> {
                     key: const ValueKey('connect'),
                     onPressed: state is ConnectionFormLoading ? null : _submit,
                     child: const Padding(padding: EdgeInsets.all(12), child: Text('Connect')),
+                  ),
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    key: const ValueKey('scan'),
+                    onPressed: state is ConnectionFormLoading ? null : _scan,
+                    icon: const Icon(Icons.qr_code_scanner),
+                    label: const Padding(padding: EdgeInsets.all(12), child: Text('Scan QR code')),
                   ),
                 ],
               ),
