@@ -14,6 +14,7 @@ use tokio::sync::{broadcast, watch};
 use tokio::task::JoinHandle;
 
 use crate::api::engine::{AccStatusDto, BridgeStateDto, EngineSettings, EngineStatusDto, LiveTelemetryDto};
+use crate::api::game::{DEFAULT_SHAPE, live_pose};
 use crate::api::laps::LapEventDto;
 
 const KEY_WS_PORT: &str = "ws_port";
@@ -313,6 +314,7 @@ async fn forward_live(
 ) {
     let mut graphics = pb::Graphics::default();
     let mut statics = pb::StaticInfo::default();
+    let mut graphics_at = std::time::Instant::now();
     loop {
         let frame = match frames.recv().await {
             Ok(frame) => frame,
@@ -320,10 +322,15 @@ async fn forward_live(
             Err(broadcast::error::RecvError::Closed) => break,
         };
         match &frame.payload {
-            Some(Payload::Graphics(g)) => graphics = *g,
+            Some(Payload::Graphics(g)) => {
+                graphics = *g;
+                graphics_at = std::time::Instant::now();
+            }
             Some(Payload::StaticInfo(s)) => statics = s.clone(),
             Some(Payload::Physics(p)) => {
-                let _ = to.send(live_dto(p, &graphics, &statics));
+                let mut live = live_dto(p, &graphics, &statics);
+                live.lap_clock_ms += graphics_at.elapsed().as_secs_f32().min(0.2) * 1000.0;
+                let _ = to.send(live);
             }
             _ => {}
         }
@@ -333,7 +340,13 @@ async fn forward_live(
 /// Protocol messages -> live DTO.
 #[must_use]
 pub fn live_dto(p: &pb::Physics, g: &pb::Graphics, s: &pb::StaticInfo) -> LiveTelemetryDto {
+    let pose = live_pose(p, g);
     LiveTelemetryDto {
+        x: pose.map(|c| c.0),
+        z: pose.map(|c| c.1),
+        heading: pose.and_then(|c| c.2),
+        shape: pose.map_or(DEFAULT_SHAPE, |c| c.3),
+        lap_clock_ms: g.current_lap_ms as f32,
         speed_kmh: p.speed_kmh,
         rpm: p.rpm,
         gear: p.gear,
@@ -398,6 +411,8 @@ mod tests {
         });
         assert_eq!(value.track, "monza");
         assert!(value.rpm > 0 && value.max_rpm > 0);
+        assert!(value.x.is_some() && value.heading.is_some(), "{value:?}");
+        assert!((value.shape.front_axle_m + value.shape.rear_axle_m - 2.8).abs() < 0.01);
 
         // Restart keeps the same subscriptions working.
         host.start(&settings).unwrap();

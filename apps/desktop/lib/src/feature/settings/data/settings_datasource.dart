@@ -1,4 +1,5 @@
 import 'package:acc_desktop/src/rust/api/engine.dart' as rust;
+import 'package:acc_desktop/src/rust/api/game.dart' as rust;
 import 'package:acc_desktop/src/rust/api/settings.dart' as rust;
 
 /// Settings stored by the Rust core (`SQLite`) and API keys (OS keyring).
@@ -12,6 +13,10 @@ abstract interface class SettingsDataSource {
   Future<void> selectAiProvider(String provider);
   Future<void> setApiKey(String provider, String key);
   Future<void> clearApiKey(String provider);
+  Future<rust.GameDirDto> gameDir();
+
+  /// [path] null = find it through Steam again.
+  Future<rust.GameDirDto> setGameDir(String? path);
 }
 
 final class FrbSettingsDataSource implements SettingsDataSource {
@@ -44,4 +49,10 @@ final class FrbSettingsDataSource implements SettingsDataSource {
 
   @override
   Future<void> clearApiKey(String provider) => rust.clearApiKey(provider: provider);
+
+  @override
+  Future<rust.GameDirDto> gameDir() => rust.gameDir();
+
+  @override
+  Future<rust.GameDirDto> setGameDir(String? path) => rust.setGameDir(path: path);
 }

@@ -14,7 +14,8 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$HomeState {
 
- List<TrackCar> get pairs; TrackCar? get pair; Overview? get overview; bool get loading; String? get error;/// The last recording event, shown as a notice.
+ List<TrackCar> get pairs; TrackCar? get pair; Overview? get overview;/// Surroundings of the live car, for the pair being driven.
+ LiveTrack? get liveTrack; bool get loading; String? get error;/// The last recording event, shown as a notice.
  LapEvent? get lastEvent;
 /// Create a copy of HomeState
 /// with the given fields replaced by the non-null parameter values.
@@ -26,16 +27,16 @@ $HomeStateCopyWith<HomeState> get copyWith => _$HomeStateCopyWithImpl<HomeState>
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is HomeState&&const DeepCollectionEquality().equals(other.pairs, pairs)&&(identical(other.pair, pair) || other.pair == pair)&&(identical(other.overview, overview) || other.overview == overview)&&(identical(other.loading, loading) || other.loading == loading)&&(identical(other.error, error) || other.error == error)&&(identical(other.lastEvent, lastEvent) || other.lastEvent == lastEvent));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is HomeState&&const DeepCollectionEquality().equals(other.pairs, pairs)&&(identical(other.pair, pair) || other.pair == pair)&&(identical(other.overview, overview) || other.overview == overview)&&(identical(other.liveTrack, liveTrack) || other.liveTrack == liveTrack)&&(identical(other.loading, loading) || other.loading == loading)&&(identical(other.error, error) || other.error == error)&&(identical(other.lastEvent, lastEvent) || other.lastEvent == lastEvent));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(pairs),pair,overview,loading,error,lastEvent);
+int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(pairs),pair,overview,liveTrack,loading,error,lastEvent);
 
 @override
 String toString() {
-  return 'HomeState(pairs: $pairs, pair: $pair, overview: $overview, loading: $loading, error: $error, lastEvent: $lastEvent)';
+  return 'HomeState(pairs: $pairs, pair: $pair, overview: $overview, liveTrack: $liveTrack, loading: $loading, error: $error, lastEvent: $lastEvent)';
 }
 
 
@@ -46,11 +47,11 @@ abstract mixin class $HomeStateCopyWith<$Res>  {
   factory $HomeStateCopyWith(HomeState value, $Res Function(HomeState) _then) = _$HomeStateCopyWithImpl;
 @useResult
 $Res call({
- List<TrackCar> pairs, TrackCar? pair, Overview? overview, bool loading, String? error, LapEvent? lastEvent
+ List<TrackCar> pairs, TrackCar? pair, Overview? overview, LiveTrack? liveTrack, bool loading, String? error, LapEvent? lastEvent
 });
 
 
-$TrackCarCopyWith<$Res>? get pair;$OverviewCopyWith<$Res>? get overview;$LapEventCopyWith<$Res>? get lastEvent;
+$TrackCarCopyWith<$Res>? get pair;$OverviewCopyWith<$Res>? get overview;$LiveTrackCopyWith<$Res>? get liveTrack;$LapEventCopyWith<$Res>? get lastEvent;
 
 }
 /// @nodoc
@@ -63,12 +64,13 @@ class _$HomeStateCopyWithImpl<$Res>
 
 /// Create a copy of HomeState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? pairs = null,Object? pair = freezed,Object? overview = freezed,Object? loading = null,Object? error = freezed,Object? lastEvent = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? pairs = null,Object? pair = freezed,Object? overview = freezed,Object? liveTrack = freezed,Object? loading = null,Object? error = freezed,Object? lastEvent = freezed,}) {
   return _then(_self.copyWith(
 pairs: null == pairs ? _self.pairs : pairs // ignore: cast_nullable_to_non_nullable
 as List<TrackCar>,pair: freezed == pair ? _self.pair : pair // ignore: cast_nullable_to_non_nullable
 as TrackCar?,overview: freezed == overview ? _self.overview : overview // ignore: cast_nullable_to_non_nullable
-as Overview?,loading: null == loading ? _self.loading : loading // ignore: cast_nullable_to_non_nullable
+as Overview?,liveTrack: freezed == liveTrack ? _self.liveTrack : liveTrack // ignore: cast_nullable_to_non_nullable
+as LiveTrack?,loading: null == loading ? _self.loading : loading // ignore: cast_nullable_to_non_nullable
 as bool,error: freezed == error ? _self.error : error // ignore: cast_nullable_to_non_nullable
 as String?,lastEvent: freezed == lastEvent ? _self.lastEvent : lastEvent // ignore: cast_nullable_to_non_nullable
 as LapEvent?,
@@ -97,6 +99,18 @@ $OverviewCopyWith<$Res>? get overview {
 
   return $OverviewCopyWith<$Res>(_self.overview!, (value) {
     return _then(_self.copyWith(overview: value));
+  });
+}/// Create a copy of HomeState
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$LiveTrackCopyWith<$Res>? get liveTrack {
+    if (_self.liveTrack == null) {
+    return null;
+  }
+
+  return $LiveTrackCopyWith<$Res>(_self.liveTrack!, (value) {
+    return _then(_self.copyWith(liveTrack: value));
   });
 }/// Create a copy of HomeState
 /// with the given fields replaced by the non-null parameter values.
@@ -192,10 +206,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( List<TrackCar> pairs,  TrackCar? pair,  Overview? overview,  bool loading,  String? error,  LapEvent? lastEvent)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( List<TrackCar> pairs,  TrackCar? pair,  Overview? overview,  LiveTrack? liveTrack,  bool loading,  String? error,  LapEvent? lastEvent)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _HomeState() when $default != null:
-return $default(_that.pairs,_that.pair,_that.overview,_that.loading,_that.error,_that.lastEvent);case _:
+return $default(_that.pairs,_that.pair,_that.overview,_that.liveTrack,_that.loading,_that.error,_that.lastEvent);case _:
   return orElse();
 
 }
@@ -213,10 +227,10 @@ return $default(_that.pairs,_that.pair,_that.overview,_that.loading,_that.error,
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( List<TrackCar> pairs,  TrackCar? pair,  Overview? overview,  bool loading,  String? error,  LapEvent? lastEvent)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( List<TrackCar> pairs,  TrackCar? pair,  Overview? overview,  LiveTrack? liveTrack,  bool loading,  String? error,  LapEvent? lastEvent)  $default,) {final _that = this;
 switch (_that) {
 case _HomeState():
-return $default(_that.pairs,_that.pair,_that.overview,_that.loading,_that.error,_that.lastEvent);case _:
+return $default(_that.pairs,_that.pair,_that.overview,_that.liveTrack,_that.loading,_that.error,_that.lastEvent);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -233,10 +247,10 @@ return $default(_that.pairs,_that.pair,_that.overview,_that.loading,_that.error,
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( List<TrackCar> pairs,  TrackCar? pair,  Overview? overview,  bool loading,  String? error,  LapEvent? lastEvent)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( List<TrackCar> pairs,  TrackCar? pair,  Overview? overview,  LiveTrack? liveTrack,  bool loading,  String? error,  LapEvent? lastEvent)?  $default,) {final _that = this;
 switch (_that) {
 case _HomeState() when $default != null:
-return $default(_that.pairs,_that.pair,_that.overview,_that.loading,_that.error,_that.lastEvent);case _:
+return $default(_that.pairs,_that.pair,_that.overview,_that.liveTrack,_that.loading,_that.error,_that.lastEvent);case _:
   return null;
 
 }
@@ -248,7 +262,7 @@ return $default(_that.pairs,_that.pair,_that.overview,_that.loading,_that.error,
 
 
 class _HomeState implements HomeState {
-  const _HomeState({final  List<TrackCar> pairs = const <TrackCar>[], this.pair, this.overview, this.loading = true, this.error, this.lastEvent}): _pairs = pairs;
+  const _HomeState({final  List<TrackCar> pairs = const <TrackCar>[], this.pair, this.overview, this.liveTrack, this.loading = true, this.error, this.lastEvent}): _pairs = pairs;
   
 
  final  List<TrackCar> _pairs;
@@ -260,6 +274,8 @@ class _HomeState implements HomeState {
 
 @override final  TrackCar? pair;
 @override final  Overview? overview;
+/// Surroundings of the live car, for the pair being driven.
+@override final  LiveTrack? liveTrack;
 @override@JsonKey() final  bool loading;
 @override final  String? error;
 /// The last recording event, shown as a notice.
@@ -275,16 +291,16 @@ _$HomeStateCopyWith<_HomeState> get copyWith => __$HomeStateCopyWithImpl<_HomeSt
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _HomeState&&const DeepCollectionEquality().equals(other._pairs, _pairs)&&(identical(other.pair, pair) || other.pair == pair)&&(identical(other.overview, overview) || other.overview == overview)&&(identical(other.loading, loading) || other.loading == loading)&&(identical(other.error, error) || other.error == error)&&(identical(other.lastEvent, lastEvent) || other.lastEvent == lastEvent));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _HomeState&&const DeepCollectionEquality().equals(other._pairs, _pairs)&&(identical(other.pair, pair) || other.pair == pair)&&(identical(other.overview, overview) || other.overview == overview)&&(identical(other.liveTrack, liveTrack) || other.liveTrack == liveTrack)&&(identical(other.loading, loading) || other.loading == loading)&&(identical(other.error, error) || other.error == error)&&(identical(other.lastEvent, lastEvent) || other.lastEvent == lastEvent));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(_pairs),pair,overview,loading,error,lastEvent);
+int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(_pairs),pair,overview,liveTrack,loading,error,lastEvent);
 
 @override
 String toString() {
-  return 'HomeState(pairs: $pairs, pair: $pair, overview: $overview, loading: $loading, error: $error, lastEvent: $lastEvent)';
+  return 'HomeState(pairs: $pairs, pair: $pair, overview: $overview, liveTrack: $liveTrack, loading: $loading, error: $error, lastEvent: $lastEvent)';
 }
 
 
@@ -295,11 +311,11 @@ abstract mixin class _$HomeStateCopyWith<$Res> implements $HomeStateCopyWith<$Re
   factory _$HomeStateCopyWith(_HomeState value, $Res Function(_HomeState) _then) = __$HomeStateCopyWithImpl;
 @override @useResult
 $Res call({
- List<TrackCar> pairs, TrackCar? pair, Overview? overview, bool loading, String? error, LapEvent? lastEvent
+ List<TrackCar> pairs, TrackCar? pair, Overview? overview, LiveTrack? liveTrack, bool loading, String? error, LapEvent? lastEvent
 });
 
 
-@override $TrackCarCopyWith<$Res>? get pair;@override $OverviewCopyWith<$Res>? get overview;@override $LapEventCopyWith<$Res>? get lastEvent;
+@override $TrackCarCopyWith<$Res>? get pair;@override $OverviewCopyWith<$Res>? get overview;@override $LiveTrackCopyWith<$Res>? get liveTrack;@override $LapEventCopyWith<$Res>? get lastEvent;
 
 }
 /// @nodoc
@@ -312,12 +328,13 @@ class __$HomeStateCopyWithImpl<$Res>
 
 /// Create a copy of HomeState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? pairs = null,Object? pair = freezed,Object? overview = freezed,Object? loading = null,Object? error = freezed,Object? lastEvent = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? pairs = null,Object? pair = freezed,Object? overview = freezed,Object? liveTrack = freezed,Object? loading = null,Object? error = freezed,Object? lastEvent = freezed,}) {
   return _then(_HomeState(
 pairs: null == pairs ? _self._pairs : pairs // ignore: cast_nullable_to_non_nullable
 as List<TrackCar>,pair: freezed == pair ? _self.pair : pair // ignore: cast_nullable_to_non_nullable
 as TrackCar?,overview: freezed == overview ? _self.overview : overview // ignore: cast_nullable_to_non_nullable
-as Overview?,loading: null == loading ? _self.loading : loading // ignore: cast_nullable_to_non_nullable
+as Overview?,liveTrack: freezed == liveTrack ? _self.liveTrack : liveTrack // ignore: cast_nullable_to_non_nullable
+as LiveTrack?,loading: null == loading ? _self.loading : loading // ignore: cast_nullable_to_non_nullable
 as bool,error: freezed == error ? _self.error : error // ignore: cast_nullable_to_non_nullable
 as String?,lastEvent: freezed == lastEvent ? _self.lastEvent : lastEvent // ignore: cast_nullable_to_non_nullable
 as LapEvent?,
@@ -347,6 +364,18 @@ $OverviewCopyWith<$Res>? get overview {
 
   return $OverviewCopyWith<$Res>(_self.overview!, (value) {
     return _then(_self.copyWith(overview: value));
+  });
+}/// Create a copy of HomeState
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$LiveTrackCopyWith<$Res>? get liveTrack {
+    if (_self.liveTrack == null) {
+    return null;
+  }
+
+  return $LiveTrackCopyWith<$Res>(_self.liveTrack!, (value) {
+    return _then(_self.copyWith(liveTrack: value));
   });
 }/// Create a copy of HomeState
 /// with the given fields replaced by the non-null parameter values.

@@ -303,6 +303,104 @@ class Wheels extends $pb.GeneratedMessage {
   void clearRearRight() => $_clearField(4);
 }
 
+/// World positions of the four tyre contact patches, m.
+class WheelContacts extends $pb.GeneratedMessage {
+  factory WheelContacts({
+    Vector3? frontLeft,
+    Vector3? frontRight,
+    Vector3? rearLeft,
+    Vector3? rearRight,
+  }) {
+    final result = WheelContacts._();
+    if (frontLeft != null) result.frontLeft = frontLeft;
+    if (frontRight != null) result.frontRight = frontRight;
+    if (rearLeft != null) result.rearLeft = rearLeft;
+    if (rearRight != null) result.rearRight = rearRight;
+    return result;
+  }
+
+  WheelContacts._();
+
+  factory WheelContacts.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      WheelContacts()..mergeFromBuffer(data, registry);
+  factory WheelContacts.fromJson($core.String json, [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      WheelContacts()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(_omitMessageNames ? '' : 'WheelContacts',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'acc.telemetry.v1'),
+      createEmptyInstance: WheelContacts.$_createMessage)
+    ..aOM<Vector3>(1, _omitFieldNames ? '' : 'frontLeft', subBuilder: Vector3.$_createMessage)
+    ..aOM<Vector3>(2, _omitFieldNames ? '' : 'frontRight', subBuilder: Vector3.$_createMessage)
+    ..aOM<Vector3>(3, _omitFieldNames ? '' : 'rearLeft', subBuilder: Vector3.$_createMessage)
+    ..aOM<Vector3>(4, _omitFieldNames ? '' : 'rearRight', subBuilder: Vector3.$_createMessage)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  WheelContacts clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  WheelContacts copyWith(void Function(WheelContacts) updates) =>
+      super.copyWith((message) => updates(message as WheelContacts)) as WheelContacts;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use WheelContacts() / WheelContacts.new instead')
+  static WheelContacts create() => WheelContacts._();
+  static $pb.GeneratedMessage $_createMessage() => WheelContacts._();
+  @$core.override
+  WheelContacts createEmptyInstance() => WheelContacts._();
+  @$core.pragma('dart2js:noInline')
+  static WheelContacts getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<WheelContacts>(WheelContacts.$_createMessage);
+  static WheelContacts? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  Vector3 get frontLeft => $_getN(0);
+  @$pb.TagNumber(1)
+  set frontLeft(Vector3 value) => $_setField(1, value);
+  @$pb.TagNumber(1)
+  $core.bool hasFrontLeft() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearFrontLeft() => $_clearField(1);
+  @$pb.TagNumber(1)
+  Vector3 ensureFrontLeft() => $_ensure(0);
+
+  @$pb.TagNumber(2)
+  Vector3 get frontRight => $_getN(1);
+  @$pb.TagNumber(2)
+  set frontRight(Vector3 value) => $_setField(2, value);
+  @$pb.TagNumber(2)
+  $core.bool hasFrontRight() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearFrontRight() => $_clearField(2);
+  @$pb.TagNumber(2)
+  Vector3 ensureFrontRight() => $_ensure(1);
+
+  @$pb.TagNumber(3)
+  Vector3 get rearLeft => $_getN(2);
+  @$pb.TagNumber(3)
+  set rearLeft(Vector3 value) => $_setField(3, value);
+  @$pb.TagNumber(3)
+  $core.bool hasRearLeft() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearRearLeft() => $_clearField(3);
+  @$pb.TagNumber(3)
+  Vector3 ensureRearLeft() => $_ensure(2);
+
+  @$pb.TagNumber(4)
+  Vector3 get rearRight => $_getN(3);
+  @$pb.TagNumber(4)
+  set rearRight(Vector3 value) => $_setField(4, value);
+  @$pb.TagNumber(4)
+  $core.bool hasRearRight() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearRearRight() => $_clearField(4);
+  @$pb.TagNumber(4)
+  Vector3 ensureRearRight() => $_ensure(3);
+}
+
 /// SPageFilePhysics. Sent at 30 Hz while LIVE.
 class Physics extends $pb.GeneratedMessage {
   factory Physics({
@@ -322,6 +420,7 @@ class Physics extends $pb.GeneratedMessage {
     Vector3? accG,
     $core.double? airTemp,
     $core.double? roadTemp,
+    WheelContacts? wheelContact,
   }) {
     final result = Physics._();
     if (packetId != null) result.packetId = packetId;
@@ -340,6 +439,7 @@ class Physics extends $pb.GeneratedMessage {
     if (accG != null) result.accG = accG;
     if (airTemp != null) result.airTemp = airTemp;
     if (roadTemp != null) result.roadTemp = roadTemp;
+    if (wheelContact != null) result.wheelContact = wheelContact;
     return result;
   }
 
@@ -370,6 +470,7 @@ class Physics extends $pb.GeneratedMessage {
     ..aOM<Vector3>(14, _omitFieldNames ? '' : 'accG', subBuilder: Vector3.$_createMessage)
     ..aD(15, _omitFieldNames ? '' : 'airTemp', fieldType: $pb.PbFieldType.OF)
     ..aD(16, _omitFieldNames ? '' : 'roadTemp', fieldType: $pb.PbFieldType.OF)
+    ..aOM<WheelContacts>(17, _omitFieldNames ? '' : 'wheelContact', subBuilder: WheelContacts.$_createMessage)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -560,6 +661,20 @@ class Physics extends $pb.GeneratedMessage {
   $core.bool hasRoadTemp() => $_has(15);
   @$pb.TagNumber(16)
   void clearRoadTemp() => $_clearField(16);
+
+  /// tyreContactPoint, where each tyre touches the ground, m (world). They give
+  /// the direction of the nose: from the rear axle to the front axle.
+  /// Absent while the game does not report them.
+  @$pb.TagNumber(17)
+  WheelContacts get wheelContact => $_getN(16);
+  @$pb.TagNumber(17)
+  set wheelContact(WheelContacts value) => $_setField(17, value);
+  @$pb.TagNumber(17)
+  $core.bool hasWheelContact() => $_has(16);
+  @$pb.TagNumber(17)
+  void clearWheelContact() => $_clearField(17);
+  @$pb.TagNumber(17)
+  WheelContacts ensureWheelContact() => $_ensure(16);
 }
 
 /// SPageFileGraphic. Sent at 10 Hz while LIVE.

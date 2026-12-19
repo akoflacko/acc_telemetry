@@ -91,5 +91,16 @@ abstract class LiveTelemetry with _$LiveTelemetry {
     @Default(Duration.zero) Duration delta,
     @Default(0) int position,
     @Default(0) int completedLaps,
+
+    /// World position, m; null until the game reports it.
+    double? x,
+    double? z,
+
+    /// Direction of the nose, rad, clockwise from east on a north-up map.
+    double? heading,
+    @Default(CarShape()) CarShape shape,
+
+    /// Lap time at this frame ([currentLap] comes less often).
+    @Default(Duration.zero) Duration lapClock,
   }) = _LiveTelemetry;
 }

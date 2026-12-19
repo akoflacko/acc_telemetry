@@ -10,6 +10,9 @@
 //! * lap times vary, fuel drains, tyres warm up through the 26–27 psi window,
 //!   and a yellow flag shows on every 3rd lap.
 
+// `libm` rather than the `f32` methods, which use the math library of the OS:
+// the recorded mock session must come out the same everywhere.
+use libm::{atan2f, cosf, expf, powf, sincosf, sinf};
 use std::f32::consts::{PI, TAU};
 use std::sync::OnceLock;
 use std::time::{Duration, Instant};
@@ -59,13 +62,13 @@ fn profile_kmh(x: f32) -> f32 {
         let d = x - c;
         let width = if d < 0.0 { 0.032 } else { 0.065 };
         let k = (d.abs() / width).min(1.0);
-        v.min(v_min + (V_MAX_KMH - v_min) * k.powf(0.75))
+        v.min(v_min + (V_MAX_KMH - v_min) * powf(k, 0.75))
     })
 }
 
 /// Lap time multiplier of lap `k` (1.0 = reference pace).
 fn pace(k: i32) -> f32 {
-    1.0 + 0.009 * (k as f32 * 2.3).sin() + 0.004 * (k as f32 * 0.7).cos()
+    1.0 + 0.009 * sinf(k as f32 * 2.3) + 0.004 * cosf(k as f32 * 0.7)
 }
 
 /// Track centre line, built once: `GEOMETRY_POINTS` points evenly spaced by
@@ -97,8 +100,8 @@ fn geometry() -> &'static Geometry {
         for k in &curvature {
             xz.push((x, z));
             heading += k * ds;
-            x += heading.cos() * ds;
-            z += heading.sin() * ds;
+            x += cosf(heading) * ds;
+            z += sinf(heading) * ds;
         }
         // Close the loop: spread the end gap along the lap, then scale back to
         // the track length (closing shortens it a little).
@@ -367,8 +370,8 @@ impl MockSource {
 
     fn physics_page(&self) -> SPageFilePhysics {
         let mut p = SPageFilePhysics::zeroed();
-        let warm = 1.0 - (-self.t / 90.0).exp();
-        let wobble = (self.x * TAU * 3.0).sin();
+        let warm = 1.0 - expf(-self.t / 90.0);
+        let wobble = sinf(self.x * TAU * 3.0);
         let offsets = [0.25, 0.15, -0.2, -0.3];
         let mut pressure = [0.0; 4];
         let mut core = [0.0; 4];
@@ -393,9 +396,31 @@ impl MockSource {
         p.tc = if self.gear <= 3 && self.gas > 0.9 && wobble > 0.6 { 0.35 } else { 0.0 };
         p.abs = if self.brake > 0.8 && wobble < -0.5 { 0.5 } else { 0.0 };
         p.airTemp = 22.0;
-        p.roadTemp = 31.0 + 2.0 * (self.t / 600.0).sin();
+        p.roadTemp = 31.0 + 2.0 * sinf(self.t / 600.0);
         p.currentMaxRpm = MAX_RPM as f32;
+        p.tyreContactPoint = self.wheel_contacts(curvature);
         p
+    }
+
+    /// A GT3-sized car on the line; the rear steps out a little in corners.
+    fn wheel_contacts(&self, curvature: f32) -> [[f32; 3]; 4] {
+        const FRONT: f32 = 1.45;
+        const REAR: f32 = 1.35;
+        const HALF_TRACK: f32 = 0.85;
+        let ((x, z), _) = sample_geometry(self.x);
+        let ((bx, bz), _) = sample_geometry((self.x - 0.0005).rem_euclid(1.0));
+        let ((ax, az), _) = sample_geometry((self.x + 0.0005).rem_euclid(1.0));
+        let slide = (curvature * self.speed / 60.0).clamp(-0.12, 0.12);
+        let (sin, cos) = sincosf(atan2f(az - bz, ax - bx) + slide);
+        // Right of the nose is clockwise on a north-up map: (-sin, cos).
+        let at = |along: f32, right: f32| {
+            [x + cos * along - sin * right, self.height(), z + sin * along + cos * right]
+        };
+        [at(FRONT, -HALF_TRACK), at(FRONT, HALF_TRACK), at(-REAR, -HALF_TRACK), at(-REAR, HALF_TRACK)]
+    }
+
+    fn height(&self) -> f32 {
+        -9.9 + 2.0 * sinf(self.x * PI * 2.0)
     }
 
     fn graphics_page(&self) -> SPageFileGraphic {
@@ -425,7 +450,7 @@ impl MockSource {
         g.activeCars = 1;
         g.playerCarID = 1001;
         g.carID[0] = 1001;
-        g.carCoordinates[0] = [x, -9.9 + 2.0 * (self.x * PI * 2.0).sin(), z];
+        g.carCoordinates[0] = [x, self.height(), z];
         g.isValidLap = i32::from(self.lap_valid);
         g.currentSectorIndex = self.sector;
         g.lastSectorTime = self.last_sector_ms;

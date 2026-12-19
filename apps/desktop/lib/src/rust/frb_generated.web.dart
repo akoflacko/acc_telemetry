@@ -9,6 +9,7 @@
 import 'api/ai.dart';
 import 'api/analysis.dart';
 import 'api/engine.dart';
+import 'api/game.dart';
 import 'api/laps.dart';
 import 'api/settings.dart';
 import 'dart:async';
@@ -103,6 +104,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   TheoreticalDto dco_decode_box_autoadd_theoretical_dto(dynamic raw);
 
   @protected
+  TraceDto dco_decode_box_autoadd_trace_dto(dynamic raw);
+
+  @protected
+  TrackEdgesDto dco_decode_box_autoadd_track_edges_dto(dynamic raw);
+
+  @protected
   int dco_decode_box_autoadd_u_32(dynamic raw);
 
   @protected
@@ -110,6 +117,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   BridgeStateDto dco_decode_bridge_state_dto(dynamic raw);
+
+  @protected
+  CarShapeDto dco_decode_car_shape_dto(dynamic raw);
 
   @protected
   ChannelsDto dco_decode_channels_dto(dynamic raw);
@@ -125,6 +135,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   double dco_decode_f_32(dynamic raw);
+
+  @protected
+  GameDirDto dco_decode_game_dir_dto(dynamic raw);
 
   @protected
   int dco_decode_i_32(dynamic raw);
@@ -190,6 +203,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   LiveTelemetryDto dco_decode_live_telemetry_dto(dynamic raw);
 
   @protected
+  LiveTrackDto dco_decode_live_track_dto(dynamic raw);
+
+  @protected
   MetricsDto dco_decode_metrics_dto(dynamic raw);
 
   @protected
@@ -212,6 +228,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TheoreticalDto? dco_decode_opt_box_autoadd_theoretical_dto(dynamic raw);
+
+  @protected
+  TraceDto? dco_decode_opt_box_autoadd_trace_dto(dynamic raw);
+
+  @protected
+  TrackEdgesDto? dco_decode_opt_box_autoadd_track_edges_dto(dynamic raw);
 
   @protected
   int? dco_decode_opt_box_autoadd_u_32(dynamic raw);
@@ -238,7 +260,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   TheoreticalDto dco_decode_theoretical_dto(dynamic raw);
 
   @protected
+  TraceDto dco_decode_trace_dto(dynamic raw);
+
+  @protected
   TrackCarDto dco_decode_track_car_dto(dynamic raw);
+
+  @protected
+  TrackEdgesDto dco_decode_track_edges_dto(dynamic raw);
 
   @protected
   TyreDto dco_decode_tyre_dto(dynamic raw);
@@ -337,6 +365,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   TheoreticalDto sse_decode_box_autoadd_theoretical_dto(SseDeserializer deserializer);
 
   @protected
+  TraceDto sse_decode_box_autoadd_trace_dto(SseDeserializer deserializer);
+
+  @protected
+  TrackEdgesDto sse_decode_box_autoadd_track_edges_dto(SseDeserializer deserializer);
+
+  @protected
   int sse_decode_box_autoadd_u_32(SseDeserializer deserializer);
 
   @protected
@@ -344,6 +378,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   BridgeStateDto sse_decode_bridge_state_dto(SseDeserializer deserializer);
+
+  @protected
+  CarShapeDto sse_decode_car_shape_dto(SseDeserializer deserializer);
 
   @protected
   ChannelsDto sse_decode_channels_dto(SseDeserializer deserializer);
@@ -359,6 +396,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   double sse_decode_f_32(SseDeserializer deserializer);
+
+  @protected
+  GameDirDto sse_decode_game_dir_dto(SseDeserializer deserializer);
 
   @protected
   int sse_decode_i_32(SseDeserializer deserializer);
@@ -424,6 +464,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   LiveTelemetryDto sse_decode_live_telemetry_dto(SseDeserializer deserializer);
 
   @protected
+  LiveTrackDto sse_decode_live_track_dto(SseDeserializer deserializer);
+
+  @protected
   MetricsDto sse_decode_metrics_dto(SseDeserializer deserializer);
 
   @protected
@@ -446,6 +489,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TheoreticalDto? sse_decode_opt_box_autoadd_theoretical_dto(SseDeserializer deserializer);
+
+  @protected
+  TraceDto? sse_decode_opt_box_autoadd_trace_dto(SseDeserializer deserializer);
+
+  @protected
+  TrackEdgesDto? sse_decode_opt_box_autoadd_track_edges_dto(SseDeserializer deserializer);
 
   @protected
   int? sse_decode_opt_box_autoadd_u_32(SseDeserializer deserializer);
@@ -472,7 +521,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   TheoreticalDto sse_decode_theoretical_dto(SseDeserializer deserializer);
 
   @protected
+  TraceDto sse_decode_trace_dto(SseDeserializer deserializer);
+
+  @protected
   TrackCarDto sse_decode_track_car_dto(SseDeserializer deserializer);
+
+  @protected
+  TrackEdgesDto sse_decode_track_edges_dto(SseDeserializer deserializer);
 
   @protected
   TyreDto sse_decode_tyre_dto(SseDeserializer deserializer);
@@ -571,6 +626,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_theoretical_dto(TheoreticalDto self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_trace_dto(TraceDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_track_edges_dto(TrackEdgesDto self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer);
 
   @protected
@@ -578,6 +639,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_bridge_state_dto(BridgeStateDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_car_shape_dto(CarShapeDto self, SseSerializer serializer);
 
   @protected
   void sse_encode_channels_dto(ChannelsDto self, SseSerializer serializer);
@@ -593,6 +657,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_f_32(double self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_game_dir_dto(GameDirDto self, SseSerializer serializer);
 
   @protected
   void sse_encode_i_32(int self, SseSerializer serializer);
@@ -658,6 +725,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_live_telemetry_dto(LiveTelemetryDto self, SseSerializer serializer);
 
   @protected
+  void sse_encode_live_track_dto(LiveTrackDto self, SseSerializer serializer);
+
+  @protected
   void sse_encode_metrics_dto(MetricsDto self, SseSerializer serializer);
 
   @protected
@@ -680,6 +750,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_box_autoadd_theoretical_dto(TheoreticalDto? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_trace_dto(TraceDto? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_track_edges_dto(TrackEdgesDto? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_u_32(int? self, SseSerializer serializer);
@@ -706,7 +782,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_theoretical_dto(TheoreticalDto self, SseSerializer serializer);
 
   @protected
+  void sse_encode_trace_dto(TraceDto self, SseSerializer serializer);
+
+  @protected
   void sse_encode_track_car_dto(TrackCarDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_track_edges_dto(TrackEdgesDto self, SseSerializer serializer);
 
   @protected
   void sse_encode_tyre_dto(TyreDto self, SseSerializer serializer);

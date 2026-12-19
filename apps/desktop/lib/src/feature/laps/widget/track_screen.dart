@@ -6,12 +6,13 @@ import 'package:acc_desktop/src/core/selected.dart';
 import 'package:acc_desktop/src/feature/ai/controller/ai_controller.dart';
 import 'package:acc_desktop/src/feature/ai/widget/ai_panel.dart';
 import 'package:acc_desktop/src/feature/laps/controller/track_controller.dart';
+import 'package:acc_desktop/src/feature/laps/widget/car_view.dart';
 import 'package:acc_shared/acc_shared.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 
-const _lapColor = Color(0xFFFF7A45);
-const _refColor = Color(0xFF4F9DFF);
+const _lapColor = lapColor;
+const _refColor = referenceColor;
 const _acclap = XTypeGroup(label: 'ACC lap', extensions: ['acclap']);
 
 /// Colour of a segment by its delta: green gained, red lost, grey even.
@@ -216,6 +217,40 @@ class _Analysis extends StatelessWidget {
         ),
       ),
     );
+    final replay = LapReplay(key: ValueKey(('replay', a.lap.id)), analysis: a, cursor: cursor, start: selected?.start);
+    final corner = selected == null ? null : _SegmentDetails(segment: selected, length: a.trackLength);
+    Widget details({Widget? first}) => ListView(
+      key: const ValueKey('track-details'),
+      padding: const EdgeInsets.fromLTRB(16, 8, 24, 24),
+      children: [
+        ?first,
+        SizedBox(
+          height: 150,
+          child: ValueListenableBuilder<double?>(
+            valueListenable: cursor,
+            builder: (_, c, _) => RepaintBoundary(
+              child: DeltaChart(deltaMs: a.delta, highlight: highlight, cursor: c, onCursor: (v) => cursor.value = v),
+            ),
+          ),
+        ),
+        chart('Скорость', 'км/ч', a.lapChannels.speed, a.referenceChannels.speed),
+        chart('Газ', '%', a.lapChannels.gas, a.referenceChannels.gas, min: 0, max: 1, decimals: 2),
+        chart('Тормоз', '%', a.lapChannels.brake, a.referenceChannels.brake, min: 0, max: 1, decimals: 2),
+        chart('Руль', '', a.lapChannels.steer, a.referenceChannels.steer, min: -1, max: 1, decimals: 2),
+        const SizedBox(height: 12),
+        _Tyres(analysis: a),
+        const SizedBox(height: 12),
+        _Notes(key: ValueKey(a.lap.id), lap: a.lap, controller: controller),
+        const SizedBox(height: 12),
+        AiPanel(
+          controller: ai,
+          onSegment: (name) {
+            final i = a.segments.indexWhere((s) => s.name == name);
+            if (i >= 0) controller.selectSegment(i);
+          },
+        ),
+      ],
+    );
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -255,42 +290,35 @@ class _Analysis extends StatelessWidget {
         ),
         const VerticalDivider(width: 1, color: Palette.panelBorder),
         Expanded(
-          child: ListView(
-            key: const ValueKey('track-details'),
-            padding: const EdgeInsets.fromLTRB(16, 8, 24, 24),
-            children: [
-              SizedBox(
-                height: 150,
-                child: ValueListenableBuilder<double?>(
-                  valueListenable: cursor,
-                  builder: (_, c, _) => RepaintBoundary(
-                    child: DeltaChart(
-                      deltaMs: a.delta,
-                      highlight: highlight,
-                      cursor: c,
-                      onCursor: (v) => cursor.value = v,
-                    ),
-                  ),
-                ),
-              ),
-              chart('Скорость', 'км/ч', a.lapChannels.speed, a.referenceChannels.speed),
-              chart('Газ', '%', a.lapChannels.gas, a.referenceChannels.gas, min: 0, max: 1, decimals: 2),
-              chart('Тормоз', '%', a.lapChannels.brake, a.referenceChannels.brake, min: 0, max: 1, decimals: 2),
-              chart('Руль', '', a.lapChannels.steer, a.referenceChannels.steer, min: -1, max: 1, decimals: 2),
-              if (selected != null) _SegmentDetails(segment: selected, length: a.trackLength),
-              const SizedBox(height: 12),
-              _Tyres(analysis: a),
-              const SizedBox(height: 12),
-              _Notes(key: ValueKey(a.lap.id), lap: a.lap, controller: controller),
-              const SizedBox(height: 12),
-              AiPanel(
-                controller: ai,
-                onSegment: (name) {
-                  final i = a.segments.indexWhere((s) => s.name == name);
-                  if (i >= 0) controller.selectSegment(i);
-                },
-              ),
-            ],
+          child: LayoutBuilder(
+            builder: (context, box) {
+              // The car and the charts stay in view together: side by side on a wide window.
+              final padded = Padding(padding: const EdgeInsets.fromLTRB(16, 8, 24, 0), child: replay);
+              return box.maxWidth >= 1300
+                  ? Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(flex: 3, child: details()),
+                        Expanded(
+                          flex: 2,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Expanded(child: padded),
+                              if (corner != null)
+                                Padding(padding: const EdgeInsets.fromLTRB(16, 0, 24, 16), child: corner),
+                            ],
+                          ),
+                        ),
+                      ],
+                    )
+                  : Column(
+                      children: [
+                        SizedBox(height: (box.maxHeight * 0.38).clamp(200.0, 420.0), child: padded),
+                        Expanded(child: details(first: corner)),
+                      ],
+                    );
+            },
           ),
         ),
       ],

@@ -15,6 +15,7 @@ use crate::pb::{self, frame::Payload};
 
 /// One entry of a session log.
 #[derive(Debug, Clone, PartialEq)]
+#[allow(clippy::large_enum_variant)] // nearly every entry is a sample
 pub enum LogEntry {
     Static(pb::StaticInfo),
     Sample(pb::Physics, pb::Graphics),

@@ -13,6 +13,9 @@ abstract class HomeState with _$HomeState {
     @Default(<TrackCar>[]) List<TrackCar> pairs,
     TrackCar? pair,
     Overview? overview,
+
+    /// Surroundings of the live car, for the pair being driven.
+    LiveTrack? liveTrack,
     @Default(true) bool loading,
     String? error,
 
@@ -27,12 +30,18 @@ final class HomeController extends StateController<HomeState> with DroppableCont
   HomeController({required LapsService service}) : _service = service, super(initialState: const HomeState()) {
     _events = service.events.listen((event) {
       setState(state.copyWith(lastEvent: event));
+      if (event case LapEventSessionStarted(:final track, :final carModel)) {
+        _driving = TrackCar(track: track, carModel: carModel);
+      }
       if (event is LapEventLapSaved || event is LapEventSessionStarted) load();
     });
   }
 
   final LapsService _service;
   late final StreamSubscription<LapEvent> _events;
+
+  /// The pair of the running session.
+  TrackCar? _driving;
 
   void load() => handle(
     () async {
@@ -41,6 +50,11 @@ final class HomeController extends StateController<HomeState> with DroppableCont
       final pair = await _service.currentPair();
       final overview = pair == null ? null : await _service.overview(pair);
       setState(state.copyWith(pairs: pairs, pair: pair, overview: overview, loading: false));
+      // A session that starts while this loads is dropped by the handler, so look again.
+      for (TrackCar? loaded; _driving != null && loaded != _driving;) {
+        loaded = _driving;
+        setState(state.copyWith(liveTrack: await _service.liveTrack(loaded!)));
+      }
     },
     error: (e, _) async => setState(state.copyWith(loading: false, error: '$e')),
     name: 'load',

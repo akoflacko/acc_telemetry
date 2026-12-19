@@ -1,6 +1,7 @@
 import 'package:acc_desktop/src/feature/engine/domain/engine.dart';
 import 'package:acc_desktop/src/feature/engine/service/engine_service.dart';
 import 'package:acc_desktop/src/feature/laps/service/laps_service.dart';
+import 'package:acc_desktop/src/feature/settings/domain/game_folder.dart';
 import 'package:acc_desktop/src/feature/settings/service/preferences_service.dart';
 import 'package:acc_shared/acc_shared.dart';
 import 'package:control/control.dart';
@@ -15,6 +16,7 @@ sealed class SettingsState with _$SettingsState {
     required EngineSettings engine,
     required AnalysisSettings analysis,
     required AiSettings ai,
+    @Default(GameFolder()) GameFolder game,
     @Default(<TrackCar>[]) List<TrackCar> pairs,
     @Default(<Lap>[]) List<Lap> referenceLaps,
     @Default(false) bool saving,
@@ -76,6 +78,7 @@ final class SettingsController extends StateController<SettingsState> with Seque
           engine: await _engine.settings(),
           analysis: analysis,
           ai: await _preferences.ai(),
+          game: await _preferences.gameFolder(),
           pairs: pairs,
           referenceLaps: await _references(analysis, pairs),
         ),
@@ -160,5 +163,16 @@ final class SettingsController extends StateController<SettingsState> with Seque
     },
     error: _fail,
     name: 'clearApiKey',
+  );
+
+  /// Chooses the ACC folder; null = find it through Steam.
+  void setGameFolder(String? path) => handle(
+    () async {
+      final r = _ready!;
+      final game = await _preferences.setGameFolder(path);
+      setState(r.copyWith(game: game, error: null, saved: 'Папка игры сохранена'));
+    },
+    error: _fail,
+    name: 'setGameFolder',
   );
 }

@@ -4,6 +4,7 @@
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
 import '../frb_generated.dart';
+import 'game.dart';
 import 'laps.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
@@ -127,6 +128,13 @@ class LapAnalysisDto {
   /// Track map from the reference lap, m.
   final Float32List mapX;
   final Float32List mapZ;
+
+  /// Both cars over the lap, for the close-up.
+  final TraceDto lapTrace;
+  final TraceDto referenceTrace;
+
+  /// From the ACC installation; `None` without it or for another layout.
+  final TrackEdgesDto? edges;
   final List<SegmentDto> segments;
   final List<TyreDto> tyres;
   final List<TyreDto> referenceTyres;
@@ -145,6 +153,9 @@ class LapAnalysisDto {
     required this.referenceChannels,
     required this.mapX,
     required this.mapZ,
+    required this.lapTrace,
+    required this.referenceTrace,
+    this.edges,
     required this.segments,
     required this.tyres,
     required this.referenceTyres,
@@ -165,6 +176,9 @@ class LapAnalysisDto {
       referenceChannels.hashCode ^
       mapX.hashCode ^
       mapZ.hashCode ^
+      lapTrace.hashCode ^
+      referenceTrace.hashCode ^
+      edges.hashCode ^
       segments.hashCode ^
       tyres.hashCode ^
       referenceTyres.hashCode ^
@@ -187,6 +201,9 @@ class LapAnalysisDto {
           referenceChannels == other.referenceChannels &&
           mapX == other.mapX &&
           mapZ == other.mapZ &&
+          lapTrace == other.lapTrace &&
+          referenceTrace == other.referenceTrace &&
+          edges == other.edges &&
           segments == other.segments &&
           tyres == other.tyres &&
           referenceTyres == other.referenceTyres &&

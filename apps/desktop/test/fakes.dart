@@ -12,6 +12,7 @@ import 'package:acc_desktop/src/feature/settings/data/settings_datasource.dart';
 import 'package:acc_desktop/src/rust/api/ai.dart' as rust;
 import 'package:acc_desktop/src/rust/api/analysis.dart' as rust;
 import 'package:acc_desktop/src/rust/api/engine.dart' as rust;
+import 'package:acc_desktop/src/rust/api/game.dart' as rust;
 import 'package:acc_desktop/src/rust/api/laps.dart' as rust;
 import 'package:acc_desktop/src/rust/api/settings.dart' as rust;
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart' as frb;
@@ -52,6 +53,30 @@ rust.LiveTelemetryDto liveDto({int rpm = 7000, int gear = 4, String track = 'mon
   deltaMs: -431,
   position: 3,
   completedLaps: 12,
+  x: 500,
+  z: 0,
+  heading: 1.7,
+  shape: carShapeDto,
+  lapClockMs: 63450,
+);
+
+const carShapeDto = rust.CarShapeDto(frontAxleM: 1.4, rearAxleM: 1.35, trackWidthM: 1.7);
+
+/// A lap around an ellipse, like the map.
+rust.TraceDto traceDto(double slow) => rust.TraceDto(
+  timeMs: _series((p) => p * (108000 + slow)),
+  x: _series((p) => 500 * math.cos(p * 2 * math.pi)),
+  z: _series((p) => 300 * math.sin(p * 2 * math.pi)),
+  heading: _series((p) => p * 2 * math.pi + math.pi / 2),
+  headingMeasured: true,
+  shape: carShapeDto,
+);
+
+final edgesDto = rust.TrackEdgesDto(
+  leftX: _series((p) => 506 * math.cos(p * 2 * math.pi)),
+  leftZ: _series((p) => 306 * math.sin(p * 2 * math.pi)),
+  rightX: _series((p) => 494 * math.cos(p * 2 * math.pi)),
+  rightZ: _series((p) => 294 * math.sin(p * 2 * math.pi)),
 );
 
 rust.LapDto lapDto({
@@ -128,6 +153,9 @@ rust.LapAnalysisDto analysisDto(rust.LapDto lap, rust.LapDto reference) => rust.
   referenceChannels: channelsDto(0),
   mapX: _series((p) => 500 * math.cos(p * 2 * math.pi)),
   mapZ: _series((p) => 300 * math.sin(p * 2 * math.pi)),
+  lapTrace: traceDto(500),
+  referenceTrace: traceDto(0),
+  edges: edgesDto,
   segments: [
     rust.SegmentDto(
       index: 0,
@@ -251,6 +279,18 @@ final class FakeSettingsDataSource implements SettingsDataSource {
 
   @override
   Future<void> clearApiKey(String provider) async => keys.remove(provider);
+
+  String? gamePath;
+
+  @override
+  Future<rust.GameDirDto> gameDir() async =>
+      rust.GameDirDto(path: gamePath ?? r'C:\Steam\ACC', custom: gamePath != null, tracks: 25);
+
+  @override
+  Future<rust.GameDirDto> setGameDir(String? path) {
+    gamePath = path;
+    return gameDir();
+  }
 }
 
 /// Laps of one pair: 3 own laps (id 2 is the best) and an imported reference.
@@ -337,6 +377,14 @@ final class FakeLapsDataSource implements LapsDataSource {
     final lap = rows.firstWhere((l) => l.id == lapId);
     final reference = rows.firstWhere((l) => l.id == (referenceId ?? 2));
     return analysisDto(lap, reference);
+  }
+
+  final liveTracks = <String>[];
+
+  @override
+  Future<rust.LiveTrackDto> liveTrack(String track, String carModel) async {
+    liveTracks.add(track);
+    return rust.LiveTrackDto(edges: edgesDto, best: traceDto(0));
   }
 
   @override

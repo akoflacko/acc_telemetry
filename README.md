@@ -45,7 +45,7 @@ The home screen shows:
 - the **theoretical best** (best sectors / best corners and straights of different laps) and the gap
   to it;
 - the last session;
-- live values while you drive.
+- live values while you drive, with the car on the track in close-up (see below).
 
 ### Recording
 
@@ -77,6 +77,17 @@ The track screen compares a lap against a reference:
   handles the 0/1 wrap at the finish line.
 - **Track map** (X/Z of the reference lap), coloured by the time lost or gained on each corner and
   straight. Clicking a segment highlights it on every chart.
+- **Close-up with the car.** The asphalt with its real edges, both driven lines and both cars at
+  scale. The reference car is where it was at the same lap time. The map travels with the car, so a
+  slide shows as the car standing askew, with its angle in degrees. Play the lap at ×0.1 to ×4, drag
+  the slider, or hover over a chart. On the home screen the same view follows the live car against
+  your best lap.
+  - The nose and the wheels come from the tyre contact points of the shared memory. Laps recorded
+    before this have no car angle: there the car points where it goes.
+  - The edges come from **your own ACC installation** (`AC2/Content/Cache/<track>/fastlane.ai`, 25
+    tracks), found through Steam or chosen in Settings. The files belong to Kunos: the app reads them
+    in place and never copies or ships them. Without them the map has no edges. They cover the
+    asphalt only (no kerbs, gravel or pit lane), to about a metre.
 - **Corner metrics**, lap against reference:
   - braking start, peak brake pressure and release;
   - minimum speed and where it happens;
@@ -245,6 +256,7 @@ cargo build -p acc_desktop_api && cd apps/desktop && flutter test
 |---|---|
 | `crates/acc_core/tests/recorder_session.rs` | Lap detection on the recorded session log: out lap, pit, invalid lap, finish-line crossing; storage, best lap per track + car |
 | `crates/acc_core/src/analysis/*` | Resampling and delta on synthetic laps with a known difference; corner metrics on synthetic gas/brake traces; corner detection; theoretical best; tyres |
+| `crates/acc_core/src/track_edges.rs` | Track edges from `fastlane.ai`: sides, damaged and unknown files, Steam libraries; every installed track with `cargo test -p acc_core installed_game -- --ignored` |
 | `crates/acc_core/src/acclap.rs` | `.acclap` round trip, version and track checks |
 | `crates/acc_core/tests/ai.rs` | AI requests against a mock HTTP server: valid answer, invalid then valid (retry), invalid twice, 429, rejected key, offline; summary without samples; cache |
 | `crates/acc_core/tests/{shm_dump,fixtures,engine,server}.rs` | Shared memory parsing on a synthetic and a real dump; protocol fixtures; engine recording; phone server |
@@ -289,6 +301,8 @@ cargo build -p acc_desktop_api && cd apps/desktop && flutter test
   flags, corners, the desktop screens with laps appearing at the line, `.acclap` export and import,
   the phone dashboard (Galaxy S24, Wi-Fi) against the in-game HUD, fuel in litres. **Not checked
   yet:** the AI analysis with a real key.
+- **The car angle on a real lap** has been checked on a shared memory dump of a standing car only, not
+  yet on a lap driven with it.
 - **A lap that starts with a real pit stop** was not finished on track; only the in lap and the stop
   are confirmed on real data.
 - **Windows-only checks.** The Windows desktop build, Windows Credential Manager and the real ACC

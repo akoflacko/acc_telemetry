@@ -133,6 +133,20 @@ fn wheels(v: [f32; 4]) -> pb::Wheels {
     }
 }
 
+fn vector3(v: [f32; 3]) -> pb::Vector3 {
+    pb::Vector3 { x: finite(v[0]), y: finite(v[1]), z: finite(v[2]) }
+}
+
+/// `tyreContactPoint`; `None` while the game has not filled it (all zeros).
+fn wheel_contacts(v: [[f32; 3]; 4]) -> Option<pb::WheelContacts> {
+    v.iter().flatten().any(|c| *c != 0.0).then(|| pb::WheelContacts {
+        front_left: Some(vector3(v[0])),
+        front_right: Some(vector3(v[1])),
+        rear_left: Some(vector3(v[2])),
+        rear_right: Some(vector3(v[3])),
+    })
+}
+
 /// `SPageFilePhysics` -> [`pb::Physics`].
 #[must_use]
 pub fn physics(p: &SPageFilePhysics) -> pb::Physics {
@@ -154,6 +168,7 @@ pub fn physics(p: &SPageFilePhysics) -> pb::Physics {
         accG,
         airTemp,
         roadTemp,
+        tyreContactPoint,
         ..
     } = *p;
     pb::Physics {
@@ -173,6 +188,7 @@ pub fn physics(p: &SPageFilePhysics) -> pb::Physics {
         acc_g: Some(pb::Vector3 { x: finite(accG[0]), y: finite(accG[1]), z: finite(accG[2]) }),
         air_temp: finite(airTemp),
         road_temp: finite(roadTemp),
+        wheel_contact: wheel_contacts(tyreContactPoint),
     }
 }
 

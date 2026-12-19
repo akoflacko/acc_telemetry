@@ -6,6 +6,7 @@ use acc_core::session_log::{self, LogEntry};
 use acc_core::store::{SessionSource, Store};
 use acc_desktop_api::api::ai::{AiFailureKind, AiOutcomeDto, ai_analyze, ai_preview};
 use acc_desktop_api::api::analysis::{analyze_lap, overview, progress};
+use acc_desktop_api::api::game::{live_track, set_game_dir};
 use acc_desktop_api::api::laps::{
     LapFilterDto, export_lap, import_lap, list_laps, list_sessions, set_lap_notes, track_car_pairs,
 };
@@ -75,6 +76,14 @@ fn desktop_api_over_recorded_laps() {
     assert_eq!(a.lap_channels.pressure.len(), 4 * 2001);
     assert_eq!(a.segments.len(), 14);
     assert!(!a.corners_provisional);
+    assert!(a.lap_trace.heading_measured && a.lap_trace.heading.len() == 2001);
+    assert!((a.lap_trace.shape.track_width_m - 1.7).abs() < 0.01);
+    assert!(a.edges.is_none(), "simulated laps are not on the real track");
+    let live = live_track(track.clone(), car.clone()).unwrap();
+    assert_eq!(live.best.unwrap().x.len(), 2001);
+    assert!(live.edges.is_none());
+    assert!(set_game_dir(Some(dir.path().display().to_string())).is_err(), "not an ACC folder");
+    assert!(!set_game_dir(None).unwrap().custom);
     let expected = (lap.lap_time_ms.unwrap() - best.lap_time_ms.unwrap()) as f32;
     assert!((a.delta_ms[2000] - expected).abs() < 5.0);
 

@@ -1,4 +1,5 @@
 import 'package:acc_desktop/src/feature/settings/data/settings_repository.dart';
+import 'package:acc_desktop/src/feature/settings/domain/game_folder.dart';
 import 'package:acc_shared/acc_shared.dart';
 
 /// Analysis and AI preferences, with validation.
@@ -46,4 +47,7 @@ final class PreferencesService {
   }
 
   Future<void> clearApiKey(AiProvider provider) => _settings.clearApiKey(provider);
+
+  Future<GameFolder> gameFolder() => _settings.gameFolder();
+  Future<GameFolder> setGameFolder(String? path) => _settings.setGameFolder(path);
 }

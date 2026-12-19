@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:acc_desktop/src/rust/api/analysis.dart' as rust;
+import 'package:acc_desktop/src/rust/api/game.dart' as rust;
 import 'package:acc_desktop/src/rust/api/laps.dart' as rust;
 import 'package:acc_shared/acc_shared.dart';
 
@@ -96,6 +97,21 @@ abstract final class LapsMapper {
     tempMax: t.tempMaxC,
   );
 
+  static CarTrace trace(rust.TraceDto t) => CarTrace(
+    time: t.timeMs,
+    x: t.x,
+    z: t.z,
+    heading: t.heading,
+    headingMeasured: t.headingMeasured,
+    shape: CarShape(frontAxle: t.shape.frontAxleM, rearAxle: t.shape.rearAxleM, trackWidth: t.shape.trackWidthM),
+  );
+
+  static TrackEdges? edges(rust.TrackEdgesDto? e) =>
+      e == null ? null : TrackEdges(leftX: e.leftX, leftZ: e.leftZ, rightX: e.rightX, rightZ: e.rightZ);
+
+  static LiveTrack liveTrack(rust.LiveTrackDto t) =>
+      LiveTrack(edges: edges(t.edges), best: t.best == null ? null : trace(t.best!));
+
   static LapAnalysis analysis(rust.LapAnalysisDto a) => LapAnalysis(
     lap: lap(a.lap),
     reference: lap(a.reference),
@@ -107,6 +123,9 @@ abstract final class LapsMapper {
     referenceChannels: channels(a.referenceChannels),
     mapX: a.mapX,
     mapZ: a.mapZ,
+    lapTrace: trace(a.lapTrace),
+    referenceTrace: trace(a.referenceTrace),
+    edges: edges(a.edges),
     segments: [
       for (final s in a.segments)
         SegmentResult(

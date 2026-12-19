@@ -60,6 +60,8 @@ final class LapsService {
 
   Future<Progress> progress(TrackCar pair) => _analysis.progress(pair);
 
+  Future<LiveTrack> liveTrack(TrackCar pair) => _analysis.liveTrack(pair);
+
   Future<List<Session>> sessions() => _laps.sessions();
 
   Future<List<Lap>> sessionLaps(int sessionId) => _laps.laps(LapQuery(sessionId: sessionId));

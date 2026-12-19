@@ -4,9 +4,10 @@
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
 import '../frb_generated.dart';
+import 'game.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// Opens (creating and migrating) the database at `path`.
 Future<void> openDatabase({required String path}) => RustLib.instance.api.crateApiEngineOpenDatabase(path: path);
@@ -174,6 +175,17 @@ class LiveTelemetryDto {
   final int position;
   final int completedLaps;
 
+  /// The car in the world, m; `None` until the game reports it.
+  final double? x;
+  final double? z;
+
+  /// Direction of the nose, rad, clockwise from east on a north-up map.
+  final double? heading;
+  final CarShapeDto shape;
+
+  /// Lap time at this very frame, ms (`current_lap_ms` comes less often).
+  final double lapClockMs;
+
   const LiveTelemetryDto({
     required this.speedKmh,
     required this.rpm,
@@ -190,6 +202,11 @@ class LiveTelemetryDto {
     required this.deltaMs,
     required this.position,
     required this.completedLaps,
+    this.x,
+    this.z,
+    this.heading,
+    required this.shape,
+    required this.lapClockMs,
   });
 
   @override
@@ -208,7 +225,12 @@ class LiveTelemetryDto {
       bestLapMs.hashCode ^
       deltaMs.hashCode ^
       position.hashCode ^
-      completedLaps.hashCode;
+      completedLaps.hashCode ^
+      x.hashCode ^
+      z.hashCode ^
+      heading.hashCode ^
+      shape.hashCode ^
+      lapClockMs.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -229,5 +251,10 @@ class LiveTelemetryDto {
           bestLapMs == other.bestLapMs &&
           deltaMs == other.deltaMs &&
           position == other.position &&
-          completedLaps == other.completedLaps;
+          completedLaps == other.completedLaps &&
+          x == other.x &&
+          z == other.z &&
+          heading == other.heading &&
+          shape == other.shape &&
+          lapClockMs == other.lapClockMs;
 }

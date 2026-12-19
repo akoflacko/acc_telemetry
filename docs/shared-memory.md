@@ -34,6 +34,7 @@ documented field list), and by `offset_of!` assertions in `layout.rs`.
 | | `tc` | 204 | `float` | TC in action | `tc_active` |
 | | `abs` | 252 | `float` | ABS in action | `abs_active` |
 | | `brakeTemp[4]` | 348 | `float[4]` | °C | `brake_temp` |
+| | `tyreContactPoint[4]` | 420 | `float[4][3]` | where each tyre touches the ground, m (world), FL FR RL RR; gives the nose direction | `wheel_contact` |
 | Graphics | `packetId` | 0 | `int` | step counter | `Graphics.packet_id` |
 | | `status` | 4 | `ACC_STATUS` | OFF 0, REPLAY 1, LIVE 2, PAUSE 3 | `status` |
 | | `session` | 8 | `ACC_SESSION_TYPE` | UNKNOWN −1 … HOTSTINTSUPERPOLE 8 | `session` |

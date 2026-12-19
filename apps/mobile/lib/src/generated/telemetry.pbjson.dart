@@ -212,6 +212,25 @@ final $typed_data.Uint8List wheelsDescriptor =
         'IgASgCUgpmcm9udFJpZ2h0EhsKCXJlYXJfbGVmdBgDIAEoAlIIcmVhckxlZnQSHQoKcmVhcl9y'
         'aWdodBgEIAEoAlIJcmVhclJpZ2h0');
 
+@$core.Deprecated('Use wheelContactsDescriptor instead')
+const WheelContacts$json = {
+  '1': 'WheelContacts',
+  '2': [
+    {'1': 'front_left', '3': 1, '4': 1, '5': 11, '6': '.acc.telemetry.v1.Vector3', '10': 'frontLeft'},
+    {'1': 'front_right', '3': 2, '4': 1, '5': 11, '6': '.acc.telemetry.v1.Vector3', '10': 'frontRight'},
+    {'1': 'rear_left', '3': 3, '4': 1, '5': 11, '6': '.acc.telemetry.v1.Vector3', '10': 'rearLeft'},
+    {'1': 'rear_right', '3': 4, '4': 1, '5': 11, '6': '.acc.telemetry.v1.Vector3', '10': 'rearRight'},
+  ],
+};
+
+/// Descriptor for `WheelContacts`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List wheelContactsDescriptor =
+    $convert.base64Decode('Cg1XaGVlbENvbnRhY3RzEjgKCmZyb250X2xlZnQYASABKAsyGS5hY2MudGVsZW1ldHJ5LnYxLl'
+        'ZlY3RvcjNSCWZyb250TGVmdBI6Cgtmcm9udF9yaWdodBgCIAEoCzIZLmFjYy50ZWxlbWV0cnku'
+        'djEuVmVjdG9yM1IKZnJvbnRSaWdodBI2CglyZWFyX2xlZnQYAyABKAsyGS5hY2MudGVsZW1ldH'
+        'J5LnYxLlZlY3RvcjNSCHJlYXJMZWZ0EjgKCnJlYXJfcmlnaHQYBCABKAsyGS5hY2MudGVsZW1l'
+        'dHJ5LnYxLlZlY3RvcjNSCXJlYXJSaWdodA==');
+
 @$core.Deprecated('Use physicsDescriptor instead')
 const Physics$json = {
   '1': 'Physics',
@@ -232,6 +251,7 @@ const Physics$json = {
     {'1': 'acc_g', '3': 14, '4': 1, '5': 11, '6': '.acc.telemetry.v1.Vector3', '10': 'accG'},
     {'1': 'air_temp', '3': 15, '4': 1, '5': 2, '10': 'airTemp'},
     {'1': 'road_temp', '3': 16, '4': 1, '5': 2, '10': 'roadTemp'},
+    {'1': 'wheel_contact', '3': 17, '4': 1, '5': 11, '6': '.acc.telemetry.v1.WheelContacts', '10': 'wheelContact'},
   ],
 };
 
@@ -246,7 +266,9 @@ final $typed_data.Uint8List physicsDescriptor =
         'aGVlbHNSCWJyYWtlVGVtcBIbCgl0Y19hY3RpdmUYCyABKAJSCHRjQWN0aXZlEh0KCmFic19hY3'
         'RpdmUYDCABKAJSCWFic0FjdGl2ZRIfCgtzdGVlcl9hbmdsZRgNIAEoAlIKc3RlZXJBbmdsZRIu'
         'CgVhY2NfZxgOIAEoCzIZLmFjYy50ZWxlbWV0cnkudjEuVmVjdG9yM1IEYWNjRxIZCghhaXJfdG'
-        'VtcBgPIAEoAlIHYWlyVGVtcBIbCglyb2FkX3RlbXAYECABKAJSCHJvYWRUZW1w');
+        'VtcBgPIAEoAlIHYWlyVGVtcBIbCglyb2FkX3RlbXAYECABKAJSCHJvYWRUZW1wEkQKDXdoZWVs'
+        'X2NvbnRhY3QYESABKAsyHy5hY2MudGVsZW1ldHJ5LnYxLldoZWVsQ29udGFjdHNSDHdoZWVsQ2'
+        '9udGFjdA==');
 
 @$core.Deprecated('Use graphicsDescriptor instead')
 const Graphics$json = {

@@ -12,11 +12,16 @@ PROTOC="${PROTOC:-protoc}"
 OUT=lib/src/generated
 
 plugin="$(mktemp -d)/protoc-gen-dart"
-cat > "$plugin" <<SH
+if [[ "${OSTYPE:-}" == msys* ]]; then # Git Bash: protoc.exe starts only Windows programs
+  plugin="$(cygpath -m "$plugin").bat"
+  printf '@cd /d "%s" && @dart run protoc_plugin:protoc_plugin\r\n' "$(cygpath -w "$PWD")" > "$plugin"
+else
+  cat > "$plugin" <<SH
 #!/usr/bin/env bash
 cd "$PWD" && exec dart run protoc_plugin:protoc_plugin "\$@"
 SH
-chmod +x "$plugin"
+  chmod +x "$plugin"
+fi
 
 rm -rf "$OUT"
 mkdir -p "$OUT"
@@ -25,5 +30,5 @@ mkdir -p "$OUT"
   --dart_out="$OUT" \
   --proto_path=../../proto \
   ../../proto/telemetry.proto
-dart format "$OUT" >/dev/null
+dart format --line-length=120 "$OUT" >/dev/null
 echo "generated: $(ls "$OUT" | tr '\n' ' ')"

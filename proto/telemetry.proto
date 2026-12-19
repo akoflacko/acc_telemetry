@@ -120,6 +120,14 @@ message Wheels {
   float rear_right = 4;
 }
 
+// World positions of the four tyre contact patches, m.
+message WheelContacts {
+  Vector3 front_left = 1;
+  Vector3 front_right = 2;
+  Vector3 rear_left = 3;
+  Vector3 rear_right = 4;
+}
+
 // SPageFilePhysics. Sent at 30 Hz while LIVE.
 message Physics {
   // packetId: shared memory step counter.
@@ -155,6 +163,10 @@ message Physics {
   float air_temp = 15;
   // roadTemp, track temperature, °C.
   float road_temp = 16;
+  // tyreContactPoint, where each tyre touches the ground, m (world). They give
+  // the direction of the nose: from the rear axle to the front axle.
+  // Absent while the game does not report them.
+  WheelContacts wheel_contact = 17;
 }
 
 // SPageFileGraphic. Sent at 10 Hz while LIVE.

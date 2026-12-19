@@ -1,6 +1,8 @@
 import 'package:acc_desktop/src/feature/engine/domain/engine.dart';
 import 'package:acc_desktop/src/feature/settings/data/settings_datasource.dart';
+import 'package:acc_desktop/src/feature/settings/domain/game_folder.dart';
 import 'package:acc_desktop/src/rust/api/engine.dart' as rust;
+import 'package:acc_desktop/src/rust/api/game.dart' as rust;
 import 'package:acc_desktop/src/rust/api/settings.dart' as rust;
 import 'package:acc_shared/acc_shared.dart';
 
@@ -15,6 +17,10 @@ abstract interface class SettingsRepository {
   Future<void> selectAiProvider(AiProvider provider);
   Future<void> setApiKey(AiProvider provider, String key);
   Future<void> clearApiKey(AiProvider provider);
+  Future<GameFolder> gameFolder();
+
+  /// [path] null = find it through Steam again.
+  Future<GameFolder> setGameFolder(String? path);
 }
 
 final class SettingsRepositoryImpl implements SettingsRepository {
@@ -81,4 +87,12 @@ final class SettingsRepositoryImpl implements SettingsRepository {
 
   @override
   Future<void> clearApiKey(AiProvider provider) => _source.clearApiKey(provider.id);
+
+  static GameFolder _folder(rust.GameDirDto d) => GameFolder(path: d.path, custom: d.custom, tracks: d.tracks);
+
+  @override
+  Future<GameFolder> gameFolder() async => _folder(await _source.gameDir());
+
+  @override
+  Future<GameFolder> setGameFolder(String? path) async => _folder(await _source.setGameDir(path));
 }

@@ -37,6 +37,15 @@ pub struct Resampled {
     pub rpm: Vec<f32>,
     pub x: Vec<f32>,
     pub z: Vec<f32>,
+    /// Direction of the nose, rad (`atan2(dz, dx)`, continuous). For laps
+    /// without a recorded heading: the direction of travel.
+    pub heading: Vec<f32>,
+    /// Whether `heading` was recorded, so slides are visible.
+    pub heading_measured: bool,
+    /// Axles relative to the car position, m; 0 = not recorded.
+    pub front_axle_m: f32,
+    pub rear_axle_m: f32,
+    pub track_width_m: f32,
     /// FL, FR, RL, RR
     pub pressure: [Vec<f32>; 4],
     /// FL, FR, RL, RR
@@ -156,6 +165,33 @@ fn interpolate_time(at: &[f32], t: &[f32], grid: &[f32]) -> Vec<f32> {
     out
 }
 
+/// Angles without jumps of a full turn.
+fn unwrap_angles(angles: impl Iterator<Item = f32>) -> Vec<f32> {
+    use std::f32::consts::{PI, TAU};
+    let mut previous: Option<f32> = None;
+    angles
+        .map(|a| {
+            let a = previous.map_or(a, |p| p + (a - p + PI).rem_euclid(TAU) - PI);
+            previous = Some(a);
+            a
+        })
+        .collect()
+}
+
+/// Direction of travel at each point of a path, rad.
+fn path_direction(x: &[f32], z: &[f32]) -> Vec<f32> {
+    let last = x.len() - 1;
+    let mut previous = 0.0;
+    unwrap_angles((0..=last).map(|i| {
+        let (a, b) = (i.saturating_sub(1), (i + 1).min(last));
+        let (dx, dz) = (x[b] - x[a], z[b] - z[a]);
+        if dx.hypot(dz) > 1e-3 {
+            previous = dz.atan2(dx);
+        }
+        previous
+    }))
+}
+
 /// Resamples `s` onto `n` grid intervals.
 ///
 /// # Errors
@@ -196,6 +232,10 @@ pub fn resample(s: &LapSamples, n: usize) -> Result<Resampled, AnalysisError> {
     let f = |v: &[f32]| interpolate(&at, v, &grid);
     let ints = |v: &[i32]| v.iter().map(|&x| x as f32).collect::<Vec<_>>();
     let time: Vec<f32> = s.t_ms.iter().map(|&t| t as f32).collect();
+    let (x, z) = (f(&s.x), f(&s.z));
+    let heading_measured = s.heading.len() == len;
+    let heading =
+        if heading_measured { f(&unwrap_angles(s.heading.iter().copied())) } else { path_direction(&x, &z) };
     Ok(Resampled {
         time_ms: interpolate_time(&at, &time, &grid),
         speed_kmh: f(&s.speed_kmh),
@@ -204,8 +244,13 @@ pub fn resample(s: &LapSamples, n: usize) -> Result<Resampled, AnalysisError> {
         steer: f(&s.steer),
         gear: f(&ints(&s.gear)),
         rpm: f(&ints(&s.rpm)),
-        x: f(&s.x),
-        z: f(&s.z),
+        x,
+        z,
+        heading,
+        heading_measured,
+        front_axle_m: s.front_axle_m,
+        rear_axle_m: s.rear_axle_m,
+        track_width_m: s.track_width_m,
         pressure: [f(&s.pressure_fl), f(&s.pressure_fr), f(&s.pressure_rl), f(&s.pressure_rr)],
         tyre_temp: [f(&s.tyre_temp_fl), f(&s.tyre_temp_fr), f(&s.tyre_temp_rl), f(&s.tyre_temp_rr)],
         pos: grid,
@@ -315,6 +360,29 @@ pub(crate) mod tests {
         );
         assert!((d[reference.index(0.8)] - expected).abs() < 40.0, "after: {}", d[reference.index(0.8)]);
         assert!((d[2000] - expected).abs() < 40.0, "end: {}", d[2000]);
+    }
+
+    #[test]
+    fn heading_is_recorded_or_the_direction_of_travel() {
+        use std::f32::consts::{FRAC_PI_2, TAU};
+        let mut s = synthetic_lap(0.0, |_| 180.0, 5000.0);
+        let r = resample(&s, 2000).unwrap();
+        assert!(!r.heading_measured);
+        // The synthetic lap is a circle: the direction turns by one full turn, without jumps.
+        assert!(
+            (r.heading[1000] - r.heading[0] - TAU / 2.0).abs() < 0.02,
+            "{} {}",
+            r.heading[0],
+            r.heading[1000]
+        );
+        // Recorded: nose 0.1 rad into the turn, stored within ±π.
+        s.heading = s.pos.iter().map(|p| (p * TAU + FRAC_PI_2 + 0.1 + 3.0).rem_euclid(TAU) - 3.0).collect();
+        let m = resample(&s, 2000).unwrap();
+        assert!(m.heading_measured);
+        for i in [10, 500, 1234, 1900] {
+            let slide = (m.heading[i] - r.heading[i] + 3.0).rem_euclid(TAU) - 3.0;
+            assert!((slide - 0.1).abs() < 0.01, "{i}: {slide}");
+        }
     }
 
     #[test]

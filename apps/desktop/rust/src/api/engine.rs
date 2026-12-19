@@ -7,6 +7,7 @@
 
 use flutter_rust_bridge::frb;
 
+use super::game::CarShapeDto;
 use crate::frb_generated::StreamSink;
 use crate::host;
 
@@ -93,6 +94,14 @@ pub struct LiveTelemetryDto {
     pub delta_ms: i32,
     pub position: i32,
     pub completed_laps: i32,
+    /// The car in the world, m; `None` until the game reports it.
+    pub x: Option<f32>,
+    pub z: Option<f32>,
+    /// Direction of the nose, rad, clockwise from east on a north-up map.
+    pub heading: Option<f32>,
+    pub shape: CarShapeDto,
+    /// Lap time at this very frame, ms (`current_lap_ms` comes less often).
+    pub lap_clock_ms: f32,
 }
 
 #[frb(init)]

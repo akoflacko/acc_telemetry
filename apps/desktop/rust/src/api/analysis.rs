@@ -10,6 +10,7 @@ use acc_core::reports;
 use acc_core::store::{LapFilter, SessionSource};
 use anyhow::Context as _;
 
+use super::game::{self, TraceDto, TrackEdgesDto};
 use super::laps::{LapDto, SessionDto, lap_dto, session_dto};
 use super::settings::{load_analysis_settings, reference_choice, window};
 use crate::host;
@@ -95,6 +96,11 @@ pub struct LapAnalysisDto {
     /// Track map from the reference lap, m.
     pub map_x: Vec<f32>,
     pub map_z: Vec<f32>,
+    /// Both cars over the lap, for the close-up.
+    pub lap_trace: TraceDto,
+    pub reference_trace: TraceDto,
+    /// From the ACC installation; `None` without it or for another layout.
+    pub edges: Option<TrackEdgesDto>,
     pub segments: Vec<SegmentDto>,
     pub tyres: Vec<TyreDto>,
     pub reference_tyres: Vec<TyreDto>,
@@ -205,6 +211,9 @@ pub(crate) fn analysis_dto(
     window: analysis::PressureWindow,
 ) -> LapAnalysisDto {
     LapAnalysisDto {
+        lap_trace: game::trace(&a.lap),
+        reference_trace: game::trace(&a.reference),
+        edges: None,
         lap: lap_dto(lap),
         reference: lap_dto(reference),
         track_name: track.name.clone(),
@@ -254,11 +263,10 @@ pub fn analyze_lap(lap_id: i64, reference_id: Option<i64>) -> anyhow::Result<Lap
     let reference = reference_for(lap_id, reference_id)?;
     let settings = load_analysis_settings()?;
     let window = window()?;
-    host::host().with_store(|s| {
-        let (lap, reference, track, a) =
-            reports::analyze_laps(s, lap_id, reference, window, settings.grid_points as usize)?;
-        Ok(analysis_dto(lap, reference, &track, &a, window))
-    })
+    let (lap, reference, track, a) = host::host()
+        .with_store(|s| reports::analyze_laps(s, lap_id, reference, window, settings.grid_points as usize))?;
+    let edges = game::edges_for(&lap.track, &a.lap);
+    Ok(LapAnalysisDto { edges, ..analysis_dto(lap, reference, &track, &a, window) })
 }
 
 /// Home screen data for `track` + `car_model`.

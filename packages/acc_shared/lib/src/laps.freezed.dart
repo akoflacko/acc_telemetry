@@ -2981,7 +2981,9 @@ as double,
 mixin _$LapAnalysis {
 
  Lap get lap; Lap get reference; String get trackName; bool get cornersProvisional; Float32List get pos;/// lap − reference, ms
- Float32List get delta; Channels get lapChannels; Channels get referenceChannels; Float32List get mapX; Float32List get mapZ; List<SegmentResult> get segments; List<TyreStats> get tyres; List<TyreStats> get referenceTyres; double get pressureLow; double get pressureHigh; double get trackLength;
+ Float32List get delta; Channels get lapChannels; Channels get referenceChannels; Float32List get mapX; Float32List get mapZ;/// Both cars over the lap, for the close-up.
+ CarTrace get lapTrace; CarTrace get referenceTrace;/// From the ACC installation; null when not available.
+ TrackEdges? get edges; List<SegmentResult> get segments; List<TyreStats> get tyres; List<TyreStats> get referenceTyres; double get pressureLow; double get pressureHigh; double get trackLength;
 /// Create a copy of LapAnalysis
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -2992,16 +2994,16 @@ $LapAnalysisCopyWith<LapAnalysis> get copyWith => _$LapAnalysisCopyWithImpl<LapA
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is LapAnalysis&&(identical(other.lap, lap) || other.lap == lap)&&(identical(other.reference, reference) || other.reference == reference)&&(identical(other.trackName, trackName) || other.trackName == trackName)&&(identical(other.cornersProvisional, cornersProvisional) || other.cornersProvisional == cornersProvisional)&&const DeepCollectionEquality().equals(other.pos, pos)&&const DeepCollectionEquality().equals(other.delta, delta)&&(identical(other.lapChannels, lapChannels) || other.lapChannels == lapChannels)&&(identical(other.referenceChannels, referenceChannels) || other.referenceChannels == referenceChannels)&&const DeepCollectionEquality().equals(other.mapX, mapX)&&const DeepCollectionEquality().equals(other.mapZ, mapZ)&&const DeepCollectionEquality().equals(other.segments, segments)&&const DeepCollectionEquality().equals(other.tyres, tyres)&&const DeepCollectionEquality().equals(other.referenceTyres, referenceTyres)&&(identical(other.pressureLow, pressureLow) || other.pressureLow == pressureLow)&&(identical(other.pressureHigh, pressureHigh) || other.pressureHigh == pressureHigh)&&(identical(other.trackLength, trackLength) || other.trackLength == trackLength));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is LapAnalysis&&(identical(other.lap, lap) || other.lap == lap)&&(identical(other.reference, reference) || other.reference == reference)&&(identical(other.trackName, trackName) || other.trackName == trackName)&&(identical(other.cornersProvisional, cornersProvisional) || other.cornersProvisional == cornersProvisional)&&const DeepCollectionEquality().equals(other.pos, pos)&&const DeepCollectionEquality().equals(other.delta, delta)&&(identical(other.lapChannels, lapChannels) || other.lapChannels == lapChannels)&&(identical(other.referenceChannels, referenceChannels) || other.referenceChannels == referenceChannels)&&const DeepCollectionEquality().equals(other.mapX, mapX)&&const DeepCollectionEquality().equals(other.mapZ, mapZ)&&(identical(other.lapTrace, lapTrace) || other.lapTrace == lapTrace)&&(identical(other.referenceTrace, referenceTrace) || other.referenceTrace == referenceTrace)&&(identical(other.edges, edges) || other.edges == edges)&&const DeepCollectionEquality().equals(other.segments, segments)&&const DeepCollectionEquality().equals(other.tyres, tyres)&&const DeepCollectionEquality().equals(other.referenceTyres, referenceTyres)&&(identical(other.pressureLow, pressureLow) || other.pressureLow == pressureLow)&&(identical(other.pressureHigh, pressureHigh) || other.pressureHigh == pressureHigh)&&(identical(other.trackLength, trackLength) || other.trackLength == trackLength));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,lap,reference,trackName,cornersProvisional,const DeepCollectionEquality().hash(pos),const DeepCollectionEquality().hash(delta),lapChannels,referenceChannels,const DeepCollectionEquality().hash(mapX),const DeepCollectionEquality().hash(mapZ),const DeepCollectionEquality().hash(segments),const DeepCollectionEquality().hash(tyres),const DeepCollectionEquality().hash(referenceTyres),pressureLow,pressureHigh,trackLength);
+int get hashCode => Object.hashAll([runtimeType,lap,reference,trackName,cornersProvisional,const DeepCollectionEquality().hash(pos),const DeepCollectionEquality().hash(delta),lapChannels,referenceChannels,const DeepCollectionEquality().hash(mapX),const DeepCollectionEquality().hash(mapZ),lapTrace,referenceTrace,edges,const DeepCollectionEquality().hash(segments),const DeepCollectionEquality().hash(tyres),const DeepCollectionEquality().hash(referenceTyres),pressureLow,pressureHigh,trackLength]);
 
 @override
 String toString() {
-  return 'LapAnalysis(lap: $lap, reference: $reference, trackName: $trackName, cornersProvisional: $cornersProvisional, pos: $pos, delta: $delta, lapChannels: $lapChannels, referenceChannels: $referenceChannels, mapX: $mapX, mapZ: $mapZ, segments: $segments, tyres: $tyres, referenceTyres: $referenceTyres, pressureLow: $pressureLow, pressureHigh: $pressureHigh, trackLength: $trackLength)';
+  return 'LapAnalysis(lap: $lap, reference: $reference, trackName: $trackName, cornersProvisional: $cornersProvisional, pos: $pos, delta: $delta, lapChannels: $lapChannels, referenceChannels: $referenceChannels, mapX: $mapX, mapZ: $mapZ, lapTrace: $lapTrace, referenceTrace: $referenceTrace, edges: $edges, segments: $segments, tyres: $tyres, referenceTyres: $referenceTyres, pressureLow: $pressureLow, pressureHigh: $pressureHigh, trackLength: $trackLength)';
 }
 
 
@@ -3012,11 +3014,11 @@ abstract mixin class $LapAnalysisCopyWith<$Res>  {
   factory $LapAnalysisCopyWith(LapAnalysis value, $Res Function(LapAnalysis) _then) = _$LapAnalysisCopyWithImpl;
 @useResult
 $Res call({
- Lap lap, Lap reference, String trackName, bool cornersProvisional, Float32List pos, Float32List delta, Channels lapChannels, Channels referenceChannels, Float32List mapX, Float32List mapZ, List<SegmentResult> segments, List<TyreStats> tyres, List<TyreStats> referenceTyres, double pressureLow, double pressureHigh, double trackLength
+ Lap lap, Lap reference, String trackName, bool cornersProvisional, Float32List pos, Float32List delta, Channels lapChannels, Channels referenceChannels, Float32List mapX, Float32List mapZ, CarTrace lapTrace, CarTrace referenceTrace, TrackEdges? edges, List<SegmentResult> segments, List<TyreStats> tyres, List<TyreStats> referenceTyres, double pressureLow, double pressureHigh, double trackLength
 });
 
 
-$LapCopyWith<$Res> get lap;$LapCopyWith<$Res> get reference;$ChannelsCopyWith<$Res> get lapChannels;$ChannelsCopyWith<$Res> get referenceChannels;
+$LapCopyWith<$Res> get lap;$LapCopyWith<$Res> get reference;$ChannelsCopyWith<$Res> get lapChannels;$ChannelsCopyWith<$Res> get referenceChannels;$CarTraceCopyWith<$Res> get lapTrace;$CarTraceCopyWith<$Res> get referenceTrace;$TrackEdgesCopyWith<$Res>? get edges;
 
 }
 /// @nodoc
@@ -3029,7 +3031,7 @@ class _$LapAnalysisCopyWithImpl<$Res>
 
 /// Create a copy of LapAnalysis
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? lap = null,Object? reference = null,Object? trackName = null,Object? cornersProvisional = null,Object? pos = null,Object? delta = null,Object? lapChannels = null,Object? referenceChannels = null,Object? mapX = null,Object? mapZ = null,Object? segments = null,Object? tyres = null,Object? referenceTyres = null,Object? pressureLow = null,Object? pressureHigh = null,Object? trackLength = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? lap = null,Object? reference = null,Object? trackName = null,Object? cornersProvisional = null,Object? pos = null,Object? delta = null,Object? lapChannels = null,Object? referenceChannels = null,Object? mapX = null,Object? mapZ = null,Object? lapTrace = null,Object? referenceTrace = null,Object? edges = freezed,Object? segments = null,Object? tyres = null,Object? referenceTyres = null,Object? pressureLow = null,Object? pressureHigh = null,Object? trackLength = null,}) {
   return _then(_self.copyWith(
 lap: null == lap ? _self.lap : lap // ignore: cast_nullable_to_non_nullable
 as Lap,reference: null == reference ? _self.reference : reference // ignore: cast_nullable_to_non_nullable
@@ -3041,7 +3043,10 @@ as Float32List,lapChannels: null == lapChannels ? _self.lapChannels : lapChannel
 as Channels,referenceChannels: null == referenceChannels ? _self.referenceChannels : referenceChannels // ignore: cast_nullable_to_non_nullable
 as Channels,mapX: null == mapX ? _self.mapX : mapX // ignore: cast_nullable_to_non_nullable
 as Float32List,mapZ: null == mapZ ? _self.mapZ : mapZ // ignore: cast_nullable_to_non_nullable
-as Float32List,segments: null == segments ? _self.segments : segments // ignore: cast_nullable_to_non_nullable
+as Float32List,lapTrace: null == lapTrace ? _self.lapTrace : lapTrace // ignore: cast_nullable_to_non_nullable
+as CarTrace,referenceTrace: null == referenceTrace ? _self.referenceTrace : referenceTrace // ignore: cast_nullable_to_non_nullable
+as CarTrace,edges: freezed == edges ? _self.edges : edges // ignore: cast_nullable_to_non_nullable
+as TrackEdges?,segments: null == segments ? _self.segments : segments // ignore: cast_nullable_to_non_nullable
 as List<SegmentResult>,tyres: null == tyres ? _self.tyres : tyres // ignore: cast_nullable_to_non_nullable
 as List<TyreStats>,referenceTyres: null == referenceTyres ? _self.referenceTyres : referenceTyres // ignore: cast_nullable_to_non_nullable
 as List<TyreStats>,pressureLow: null == pressureLow ? _self.pressureLow : pressureLow // ignore: cast_nullable_to_non_nullable
@@ -3085,6 +3090,36 @@ $ChannelsCopyWith<$Res> get referenceChannels {
   
   return $ChannelsCopyWith<$Res>(_self.referenceChannels, (value) {
     return _then(_self.copyWith(referenceChannels: value));
+  });
+}/// Create a copy of LapAnalysis
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$CarTraceCopyWith<$Res> get lapTrace {
+  
+  return $CarTraceCopyWith<$Res>(_self.lapTrace, (value) {
+    return _then(_self.copyWith(lapTrace: value));
+  });
+}/// Create a copy of LapAnalysis
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$CarTraceCopyWith<$Res> get referenceTrace {
+  
+  return $CarTraceCopyWith<$Res>(_self.referenceTrace, (value) {
+    return _then(_self.copyWith(referenceTrace: value));
+  });
+}/// Create a copy of LapAnalysis
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$TrackEdgesCopyWith<$Res>? get edges {
+    if (_self.edges == null) {
+    return null;
+  }
+
+  return $TrackEdgesCopyWith<$Res>(_self.edges!, (value) {
+    return _then(_self.copyWith(edges: value));
   });
 }
 }
@@ -3168,10 +3203,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( Lap lap,  Lap reference,  String trackName,  bool cornersProvisional,  Float32List pos,  Float32List delta,  Channels lapChannels,  Channels referenceChannels,  Float32List mapX,  Float32List mapZ,  List<SegmentResult> segments,  List<TyreStats> tyres,  List<TyreStats> referenceTyres,  double pressureLow,  double pressureHigh,  double trackLength)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( Lap lap,  Lap reference,  String trackName,  bool cornersProvisional,  Float32List pos,  Float32List delta,  Channels lapChannels,  Channels referenceChannels,  Float32List mapX,  Float32List mapZ,  CarTrace lapTrace,  CarTrace referenceTrace,  TrackEdges? edges,  List<SegmentResult> segments,  List<TyreStats> tyres,  List<TyreStats> referenceTyres,  double pressureLow,  double pressureHigh,  double trackLength)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _LapAnalysis() when $default != null:
-return $default(_that.lap,_that.reference,_that.trackName,_that.cornersProvisional,_that.pos,_that.delta,_that.lapChannels,_that.referenceChannels,_that.mapX,_that.mapZ,_that.segments,_that.tyres,_that.referenceTyres,_that.pressureLow,_that.pressureHigh,_that.trackLength);case _:
+return $default(_that.lap,_that.reference,_that.trackName,_that.cornersProvisional,_that.pos,_that.delta,_that.lapChannels,_that.referenceChannels,_that.mapX,_that.mapZ,_that.lapTrace,_that.referenceTrace,_that.edges,_that.segments,_that.tyres,_that.referenceTyres,_that.pressureLow,_that.pressureHigh,_that.trackLength);case _:
   return orElse();
 
 }
@@ -3189,10 +3224,10 @@ return $default(_that.lap,_that.reference,_that.trackName,_that.cornersProvision
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( Lap lap,  Lap reference,  String trackName,  bool cornersProvisional,  Float32List pos,  Float32List delta,  Channels lapChannels,  Channels referenceChannels,  Float32List mapX,  Float32List mapZ,  List<SegmentResult> segments,  List<TyreStats> tyres,  List<TyreStats> referenceTyres,  double pressureLow,  double pressureHigh,  double trackLength)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( Lap lap,  Lap reference,  String trackName,  bool cornersProvisional,  Float32List pos,  Float32List delta,  Channels lapChannels,  Channels referenceChannels,  Float32List mapX,  Float32List mapZ,  CarTrace lapTrace,  CarTrace referenceTrace,  TrackEdges? edges,  List<SegmentResult> segments,  List<TyreStats> tyres,  List<TyreStats> referenceTyres,  double pressureLow,  double pressureHigh,  double trackLength)  $default,) {final _that = this;
 switch (_that) {
 case _LapAnalysis():
-return $default(_that.lap,_that.reference,_that.trackName,_that.cornersProvisional,_that.pos,_that.delta,_that.lapChannels,_that.referenceChannels,_that.mapX,_that.mapZ,_that.segments,_that.tyres,_that.referenceTyres,_that.pressureLow,_that.pressureHigh,_that.trackLength);case _:
+return $default(_that.lap,_that.reference,_that.trackName,_that.cornersProvisional,_that.pos,_that.delta,_that.lapChannels,_that.referenceChannels,_that.mapX,_that.mapZ,_that.lapTrace,_that.referenceTrace,_that.edges,_that.segments,_that.tyres,_that.referenceTyres,_that.pressureLow,_that.pressureHigh,_that.trackLength);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -3209,10 +3244,10 @@ return $default(_that.lap,_that.reference,_that.trackName,_that.cornersProvision
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( Lap lap,  Lap reference,  String trackName,  bool cornersProvisional,  Float32List pos,  Float32List delta,  Channels lapChannels,  Channels referenceChannels,  Float32List mapX,  Float32List mapZ,  List<SegmentResult> segments,  List<TyreStats> tyres,  List<TyreStats> referenceTyres,  double pressureLow,  double pressureHigh,  double trackLength)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( Lap lap,  Lap reference,  String trackName,  bool cornersProvisional,  Float32List pos,  Float32List delta,  Channels lapChannels,  Channels referenceChannels,  Float32List mapX,  Float32List mapZ,  CarTrace lapTrace,  CarTrace referenceTrace,  TrackEdges? edges,  List<SegmentResult> segments,  List<TyreStats> tyres,  List<TyreStats> referenceTyres,  double pressureLow,  double pressureHigh,  double trackLength)?  $default,) {final _that = this;
 switch (_that) {
 case _LapAnalysis() when $default != null:
-return $default(_that.lap,_that.reference,_that.trackName,_that.cornersProvisional,_that.pos,_that.delta,_that.lapChannels,_that.referenceChannels,_that.mapX,_that.mapZ,_that.segments,_that.tyres,_that.referenceTyres,_that.pressureLow,_that.pressureHigh,_that.trackLength);case _:
+return $default(_that.lap,_that.reference,_that.trackName,_that.cornersProvisional,_that.pos,_that.delta,_that.lapChannels,_that.referenceChannels,_that.mapX,_that.mapZ,_that.lapTrace,_that.referenceTrace,_that.edges,_that.segments,_that.tyres,_that.referenceTyres,_that.pressureLow,_that.pressureHigh,_that.trackLength);case _:
   return null;
 
 }
@@ -3224,7 +3259,7 @@ return $default(_that.lap,_that.reference,_that.trackName,_that.cornersProvision
 
 
 class _LapAnalysis extends LapAnalysis {
-  const _LapAnalysis({required this.lap, required this.reference, required this.trackName, required this.cornersProvisional, required this.pos, required this.delta, required this.lapChannels, required this.referenceChannels, required this.mapX, required this.mapZ, required final  List<SegmentResult> segments, required final  List<TyreStats> tyres, required final  List<TyreStats> referenceTyres, required this.pressureLow, required this.pressureHigh, required this.trackLength}): _segments = segments,_tyres = tyres,_referenceTyres = referenceTyres,super._();
+  const _LapAnalysis({required this.lap, required this.reference, required this.trackName, required this.cornersProvisional, required this.pos, required this.delta, required this.lapChannels, required this.referenceChannels, required this.mapX, required this.mapZ, required this.lapTrace, required this.referenceTrace, this.edges, required final  List<SegmentResult> segments, required final  List<TyreStats> tyres, required final  List<TyreStats> referenceTyres, required this.pressureLow, required this.pressureHigh, required this.trackLength}): _segments = segments,_tyres = tyres,_referenceTyres = referenceTyres,super._();
   
 
 @override final  Lap lap;
@@ -3238,6 +3273,11 @@ class _LapAnalysis extends LapAnalysis {
 @override final  Channels referenceChannels;
 @override final  Float32List mapX;
 @override final  Float32List mapZ;
+/// Both cars over the lap, for the close-up.
+@override final  CarTrace lapTrace;
+@override final  CarTrace referenceTrace;
+/// From the ACC installation; null when not available.
+@override final  TrackEdges? edges;
  final  List<SegmentResult> _segments;
 @override List<SegmentResult> get segments {
   if (_segments is EqualUnmodifiableListView) return _segments;
@@ -3273,16 +3313,16 @@ _$LapAnalysisCopyWith<_LapAnalysis> get copyWith => __$LapAnalysisCopyWithImpl<_
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _LapAnalysis&&(identical(other.lap, lap) || other.lap == lap)&&(identical(other.reference, reference) || other.reference == reference)&&(identical(other.trackName, trackName) || other.trackName == trackName)&&(identical(other.cornersProvisional, cornersProvisional) || other.cornersProvisional == cornersProvisional)&&const DeepCollectionEquality().equals(other.pos, pos)&&const DeepCollectionEquality().equals(other.delta, delta)&&(identical(other.lapChannels, lapChannels) || other.lapChannels == lapChannels)&&(identical(other.referenceChannels, referenceChannels) || other.referenceChannels == referenceChannels)&&const DeepCollectionEquality().equals(other.mapX, mapX)&&const DeepCollectionEquality().equals(other.mapZ, mapZ)&&const DeepCollectionEquality().equals(other._segments, _segments)&&const DeepCollectionEquality().equals(other._tyres, _tyres)&&const DeepCollectionEquality().equals(other._referenceTyres, _referenceTyres)&&(identical(other.pressureLow, pressureLow) || other.pressureLow == pressureLow)&&(identical(other.pressureHigh, pressureHigh) || other.pressureHigh == pressureHigh)&&(identical(other.trackLength, trackLength) || other.trackLength == trackLength));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _LapAnalysis&&(identical(other.lap, lap) || other.lap == lap)&&(identical(other.reference, reference) || other.reference == reference)&&(identical(other.trackName, trackName) || other.trackName == trackName)&&(identical(other.cornersProvisional, cornersProvisional) || other.cornersProvisional == cornersProvisional)&&const DeepCollectionEquality().equals(other.pos, pos)&&const DeepCollectionEquality().equals(other.delta, delta)&&(identical(other.lapChannels, lapChannels) || other.lapChannels == lapChannels)&&(identical(other.referenceChannels, referenceChannels) || other.referenceChannels == referenceChannels)&&const DeepCollectionEquality().equals(other.mapX, mapX)&&const DeepCollectionEquality().equals(other.mapZ, mapZ)&&(identical(other.lapTrace, lapTrace) || other.lapTrace == lapTrace)&&(identical(other.referenceTrace, referenceTrace) || other.referenceTrace == referenceTrace)&&(identical(other.edges, edges) || other.edges == edges)&&const DeepCollectionEquality().equals(other._segments, _segments)&&const DeepCollectionEquality().equals(other._tyres, _tyres)&&const DeepCollectionEquality().equals(other._referenceTyres, _referenceTyres)&&(identical(other.pressureLow, pressureLow) || other.pressureLow == pressureLow)&&(identical(other.pressureHigh, pressureHigh) || other.pressureHigh == pressureHigh)&&(identical(other.trackLength, trackLength) || other.trackLength == trackLength));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,lap,reference,trackName,cornersProvisional,const DeepCollectionEquality().hash(pos),const DeepCollectionEquality().hash(delta),lapChannels,referenceChannels,const DeepCollectionEquality().hash(mapX),const DeepCollectionEquality().hash(mapZ),const DeepCollectionEquality().hash(_segments),const DeepCollectionEquality().hash(_tyres),const DeepCollectionEquality().hash(_referenceTyres),pressureLow,pressureHigh,trackLength);
+int get hashCode => Object.hashAll([runtimeType,lap,reference,trackName,cornersProvisional,const DeepCollectionEquality().hash(pos),const DeepCollectionEquality().hash(delta),lapChannels,referenceChannels,const DeepCollectionEquality().hash(mapX),const DeepCollectionEquality().hash(mapZ),lapTrace,referenceTrace,edges,const DeepCollectionEquality().hash(_segments),const DeepCollectionEquality().hash(_tyres),const DeepCollectionEquality().hash(_referenceTyres),pressureLow,pressureHigh,trackLength]);
 
 @override
 String toString() {
-  return 'LapAnalysis(lap: $lap, reference: $reference, trackName: $trackName, cornersProvisional: $cornersProvisional, pos: $pos, delta: $delta, lapChannels: $lapChannels, referenceChannels: $referenceChannels, mapX: $mapX, mapZ: $mapZ, segments: $segments, tyres: $tyres, referenceTyres: $referenceTyres, pressureLow: $pressureLow, pressureHigh: $pressureHigh, trackLength: $trackLength)';
+  return 'LapAnalysis(lap: $lap, reference: $reference, trackName: $trackName, cornersProvisional: $cornersProvisional, pos: $pos, delta: $delta, lapChannels: $lapChannels, referenceChannels: $referenceChannels, mapX: $mapX, mapZ: $mapZ, lapTrace: $lapTrace, referenceTrace: $referenceTrace, edges: $edges, segments: $segments, tyres: $tyres, referenceTyres: $referenceTyres, pressureLow: $pressureLow, pressureHigh: $pressureHigh, trackLength: $trackLength)';
 }
 
 
@@ -3293,11 +3333,11 @@ abstract mixin class _$LapAnalysisCopyWith<$Res> implements $LapAnalysisCopyWith
   factory _$LapAnalysisCopyWith(_LapAnalysis value, $Res Function(_LapAnalysis) _then) = __$LapAnalysisCopyWithImpl;
 @override @useResult
 $Res call({
- Lap lap, Lap reference, String trackName, bool cornersProvisional, Float32List pos, Float32List delta, Channels lapChannels, Channels referenceChannels, Float32List mapX, Float32List mapZ, List<SegmentResult> segments, List<TyreStats> tyres, List<TyreStats> referenceTyres, double pressureLow, double pressureHigh, double trackLength
+ Lap lap, Lap reference, String trackName, bool cornersProvisional, Float32List pos, Float32List delta, Channels lapChannels, Channels referenceChannels, Float32List mapX, Float32List mapZ, CarTrace lapTrace, CarTrace referenceTrace, TrackEdges? edges, List<SegmentResult> segments, List<TyreStats> tyres, List<TyreStats> referenceTyres, double pressureLow, double pressureHigh, double trackLength
 });
 
 
-@override $LapCopyWith<$Res> get lap;@override $LapCopyWith<$Res> get reference;@override $ChannelsCopyWith<$Res> get lapChannels;@override $ChannelsCopyWith<$Res> get referenceChannels;
+@override $LapCopyWith<$Res> get lap;@override $LapCopyWith<$Res> get reference;@override $ChannelsCopyWith<$Res> get lapChannels;@override $ChannelsCopyWith<$Res> get referenceChannels;@override $CarTraceCopyWith<$Res> get lapTrace;@override $CarTraceCopyWith<$Res> get referenceTrace;@override $TrackEdgesCopyWith<$Res>? get edges;
 
 }
 /// @nodoc
@@ -3310,7 +3350,7 @@ class __$LapAnalysisCopyWithImpl<$Res>
 
 /// Create a copy of LapAnalysis
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? lap = null,Object? reference = null,Object? trackName = null,Object? cornersProvisional = null,Object? pos = null,Object? delta = null,Object? lapChannels = null,Object? referenceChannels = null,Object? mapX = null,Object? mapZ = null,Object? segments = null,Object? tyres = null,Object? referenceTyres = null,Object? pressureLow = null,Object? pressureHigh = null,Object? trackLength = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? lap = null,Object? reference = null,Object? trackName = null,Object? cornersProvisional = null,Object? pos = null,Object? delta = null,Object? lapChannels = null,Object? referenceChannels = null,Object? mapX = null,Object? mapZ = null,Object? lapTrace = null,Object? referenceTrace = null,Object? edges = freezed,Object? segments = null,Object? tyres = null,Object? referenceTyres = null,Object? pressureLow = null,Object? pressureHigh = null,Object? trackLength = null,}) {
   return _then(_LapAnalysis(
 lap: null == lap ? _self.lap : lap // ignore: cast_nullable_to_non_nullable
 as Lap,reference: null == reference ? _self.reference : reference // ignore: cast_nullable_to_non_nullable
@@ -3322,7 +3362,10 @@ as Float32List,lapChannels: null == lapChannels ? _self.lapChannels : lapChannel
 as Channels,referenceChannels: null == referenceChannels ? _self.referenceChannels : referenceChannels // ignore: cast_nullable_to_non_nullable
 as Channels,mapX: null == mapX ? _self.mapX : mapX // ignore: cast_nullable_to_non_nullable
 as Float32List,mapZ: null == mapZ ? _self.mapZ : mapZ // ignore: cast_nullable_to_non_nullable
-as Float32List,segments: null == segments ? _self._segments : segments // ignore: cast_nullable_to_non_nullable
+as Float32List,lapTrace: null == lapTrace ? _self.lapTrace : lapTrace // ignore: cast_nullable_to_non_nullable
+as CarTrace,referenceTrace: null == referenceTrace ? _self.referenceTrace : referenceTrace // ignore: cast_nullable_to_non_nullable
+as CarTrace,edges: freezed == edges ? _self.edges : edges // ignore: cast_nullable_to_non_nullable
+as TrackEdges?,segments: null == segments ? _self._segments : segments // ignore: cast_nullable_to_non_nullable
 as List<SegmentResult>,tyres: null == tyres ? _self._tyres : tyres // ignore: cast_nullable_to_non_nullable
 as List<TyreStats>,referenceTyres: null == referenceTyres ? _self._referenceTyres : referenceTyres // ignore: cast_nullable_to_non_nullable
 as List<TyreStats>,pressureLow: null == pressureLow ? _self.pressureLow : pressureLow // ignore: cast_nullable_to_non_nullable
@@ -3367,6 +3410,36 @@ $ChannelsCopyWith<$Res> get referenceChannels {
   
   return $ChannelsCopyWith<$Res>(_self.referenceChannels, (value) {
     return _then(_self.copyWith(referenceChannels: value));
+  });
+}/// Create a copy of LapAnalysis
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$CarTraceCopyWith<$Res> get lapTrace {
+  
+  return $CarTraceCopyWith<$Res>(_self.lapTrace, (value) {
+    return _then(_self.copyWith(lapTrace: value));
+  });
+}/// Create a copy of LapAnalysis
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$CarTraceCopyWith<$Res> get referenceTrace {
+  
+  return $CarTraceCopyWith<$Res>(_self.referenceTrace, (value) {
+    return _then(_self.copyWith(referenceTrace: value));
+  });
+}/// Create a copy of LapAnalysis
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$TrackEdgesCopyWith<$Res>? get edges {
+    if (_self.edges == null) {
+    return null;
+  }
+
+  return $TrackEdgesCopyWith<$Res>(_self.edges!, (value) {
+    return _then(_self.copyWith(edges: value));
   });
 }
 }

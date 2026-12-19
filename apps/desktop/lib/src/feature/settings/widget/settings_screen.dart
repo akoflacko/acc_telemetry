@@ -2,8 +2,10 @@ import 'package:acc_desktop/src/core/lap_label.dart';
 import 'package:acc_desktop/src/core/palette.dart';
 import 'package:acc_desktop/src/feature/engine/domain/engine.dart';
 import 'package:acc_desktop/src/feature/settings/controller/settings_controller.dart';
+import 'package:acc_desktop/src/feature/settings/domain/game_folder.dart';
 import 'package:acc_shared/acc_shared.dart';
 import 'package:control/control.dart';
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -56,6 +58,8 @@ class SettingsScreen extends StatelessWidget {
             references: s.referenceLaps,
             onApply: controller.applyAnalysis,
           ),
+          const SizedBox(height: 16),
+          _GameSection(folder: s.game, onChanged: controller.setGameFolder),
           const SizedBox(height: 16),
           _AiSection(
             key: ValueKey(s.ai),
@@ -278,6 +282,45 @@ class _AnalysisSectionState extends State<_AnalysisSection> {
           ),
           child: const Text('Сохранить'),
         ),
+      ),
+    ],
+  );
+}
+
+class _GameSection extends StatelessWidget {
+  const _GameSection({required this.folder, required this.onChanged});
+
+  final GameFolder folder;
+  final ValueChanged<String?> onChanged;
+
+  Future<void> _choose() async {
+    final path = await getDirectoryPath(initialDirectory: folder.path, confirmButtonText: 'Выбрать папку ACC');
+    if (path != null) onChanged(path);
+  }
+
+  @override
+  Widget build(BuildContext context) => _Section(
+    title: 'Папка игры',
+    children: [
+      const Text(
+        'Из неё приложение читает края трасс для крупного плана. Файлы игры не меняются и никуда не копируются.',
+        style: TextStyle(color: Palette.textDim),
+      ),
+      const SizedBox(height: 12),
+      Text(
+        folder.path == null
+            ? 'ACC не найдена: карта будет без краёв'
+            : '${folder.path}\nтрасс с краями: ${folder.tracks}',
+        key: const ValueKey('game-folder'),
+        style: TextStyle(color: folder.tracks > 0 ? Palette.text : Palette.amber),
+      ),
+      const SizedBox(height: 12),
+      Wrap(
+        spacing: 12,
+        children: [
+          OutlinedButton.icon(onPressed: _choose, icon: const Icon(Icons.folder_open), label: const Text('Выбрать…')),
+          if (folder.custom) TextButton(onPressed: () => onChanged(null), child: const Text('Искать через Steam')),
+        ],
       ),
     ],
   );

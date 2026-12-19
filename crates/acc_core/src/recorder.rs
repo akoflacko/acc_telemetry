@@ -115,6 +115,44 @@ struct LapBuffer {
     sector_starts: Vec<i32>,
     last_t_ms: i32,
     conditions: lap::LapConditions,
+    /// A sample came without wheel contacts: the heading column is dropped.
+    pose_missing: bool,
+}
+
+/// Direction and axle geometry of the car from its wheel contacts.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct CarPose {
+    /// Direction of the nose, rad: `atan2(dz, dx)`.
+    pub heading: f32,
+    /// From the car position to the front / rear axle, m.
+    pub front_axle_m: f32,
+    pub rear_axle_m: f32,
+    /// Between the left and right tyres, m.
+    pub track_width_m: f32,
+}
+
+impl CarPose {
+    /// `None` without contacts, or when they do not look like a car.
+    #[must_use]
+    pub fn new(contacts: Option<&pb::WheelContacts>, position: &pb::Vector3) -> Option<Self> {
+        let c = contacts?;
+        let (fl, fr, rl, rr) = (c.front_left?, c.front_right?, c.rear_left?, c.rear_right?);
+        let mid = |a: pb::Vector3, b: pb::Vector3| (f32::midpoint(a.x, b.x), f32::midpoint(a.z, b.z));
+        let (front, rear) = (mid(fl, fr), mid(rl, rr));
+        let (dx, dz) = (front.0 - rear.0, front.1 - rear.1);
+        let wheelbase = dx.hypot(dz);
+        if !(1.5..=4.5).contains(&wheelbase) {
+            return None;
+        }
+        let (ux, uz) = (dx / wheelbase, dz / wheelbase);
+        let along = |p: (f32, f32)| (p.0 - position.x) * ux + (p.1 - position.z) * uz;
+        Some(Self {
+            heading: dz.atan2(dx),
+            front_axle_m: along(front),
+            rear_axle_m: -along(rear),
+            track_width_m: (fr.x - fl.x).hypot(fr.z - fl.z),
+        })
+    }
 }
 
 impl LapBuffer {
@@ -134,7 +172,10 @@ impl LapBuffer {
 
     /// The finished lap; `sector_ms` holds the boundaries, turned into times
     /// once the lap time is known.
-    fn into_lap(self, lap_number: i32) -> RecordedLap {
+    fn into_lap(mut self, lap_number: i32) -> RecordedLap {
+        if self.pose_missing {
+            self.samples.heading.clear();
+        }
         let flags = LapFlags {
             valid: !self.invalid,
             complete: self.started_at_line && !self.jumped && self.samples.t_ms.len() > 1,
@@ -374,6 +415,14 @@ fn append(b: &mut LapBuffer, p: &pb::Physics, g: &pb::Graphics) {
     s.tyre_temp_rl.push(temp.rear_left);
     s.tyre_temp_rr.push(temp.rear_right);
     s.sector.push(g.current_sector);
+    let pose = CarPose::new(p.wheel_contact.as_ref(), &position);
+    b.pose_missing |= pose.is_none();
+    s.heading.push(pose.map_or(0.0, |c| c.heading));
+    if let Some(c) = pose {
+        s.front_axle_m = c.front_axle_m;
+        s.rear_axle_m = c.rear_axle_m;
+        s.track_width_m = c.track_width_m;
+    }
     b.conditions = lap::LapConditions {
         air_temp: p.air_temp,
         road_temp: p.road_temp,

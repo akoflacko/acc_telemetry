@@ -1,4 +1,5 @@
 import 'package:acc_desktop/src/rust/api/analysis.dart' as rust;
+import 'package:acc_desktop/src/rust/api/game.dart' as rust;
 import 'package:acc_desktop/src/rust/api/laps.dart' as rust;
 
 /// Stored laps and their analysis, in the Rust core.
@@ -14,6 +15,7 @@ abstract interface class LapsDataSource {
   Future<rust.OverviewDto> overview(String track, String carModel);
   Future<rust.LapAnalysisDto> analyze(int lapId, int? referenceId);
   Future<rust.ProgressDto> progress(String track, String carModel);
+  Future<rust.LiveTrackDto> liveTrack(String track, String carModel);
 }
 
 final class FrbLapsDataSource implements LapsDataSource {
@@ -54,4 +56,8 @@ final class FrbLapsDataSource implements LapsDataSource {
 
   @override
   Future<rust.ProgressDto> progress(String track, String carModel) => rust.progress(track: track, carModel: carModel);
+
+  @override
+  Future<rust.LiveTrackDto> liveTrack(String track, String carModel) =>
+      rust.liveTrack(track: track, carModel: carModel);
 }

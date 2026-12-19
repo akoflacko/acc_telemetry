@@ -572,7 +572,10 @@ mixin _$LiveTelemetry {
  double get gas;/// 0..1
  double get brake;/// litres
  double get fuel;/// 0 = unknown
- int get maxRpm; String get track; String get carModel; Duration get currentLap; Duration? get lastLap; Duration? get bestLap; Duration get delta; int get position; int get completedLaps;
+ int get maxRpm; String get track; String get carModel; Duration get currentLap; Duration? get lastLap; Duration? get bestLap; Duration get delta; int get position; int get completedLaps;/// World position, m; null until the game reports it.
+ double? get x; double? get z;/// Direction of the nose, rad, clockwise from east on a north-up map.
+ double? get heading; CarShape get shape;/// Lap time at this frame ([currentLap] comes less often).
+ Duration get lapClock;
 /// Create a copy of LiveTelemetry
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -583,16 +586,16 @@ $LiveTelemetryCopyWith<LiveTelemetry> get copyWith => _$LiveTelemetryCopyWithImp
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is LiveTelemetry&&(identical(other.speedKmh, speedKmh) || other.speedKmh == speedKmh)&&(identical(other.rpm, rpm) || other.rpm == rpm)&&(identical(other.gear, gear) || other.gear == gear)&&(identical(other.gas, gas) || other.gas == gas)&&(identical(other.brake, brake) || other.brake == brake)&&(identical(other.fuel, fuel) || other.fuel == fuel)&&(identical(other.maxRpm, maxRpm) || other.maxRpm == maxRpm)&&(identical(other.track, track) || other.track == track)&&(identical(other.carModel, carModel) || other.carModel == carModel)&&(identical(other.currentLap, currentLap) || other.currentLap == currentLap)&&(identical(other.lastLap, lastLap) || other.lastLap == lastLap)&&(identical(other.bestLap, bestLap) || other.bestLap == bestLap)&&(identical(other.delta, delta) || other.delta == delta)&&(identical(other.position, position) || other.position == position)&&(identical(other.completedLaps, completedLaps) || other.completedLaps == completedLaps));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is LiveTelemetry&&(identical(other.speedKmh, speedKmh) || other.speedKmh == speedKmh)&&(identical(other.rpm, rpm) || other.rpm == rpm)&&(identical(other.gear, gear) || other.gear == gear)&&(identical(other.gas, gas) || other.gas == gas)&&(identical(other.brake, brake) || other.brake == brake)&&(identical(other.fuel, fuel) || other.fuel == fuel)&&(identical(other.maxRpm, maxRpm) || other.maxRpm == maxRpm)&&(identical(other.track, track) || other.track == track)&&(identical(other.carModel, carModel) || other.carModel == carModel)&&(identical(other.currentLap, currentLap) || other.currentLap == currentLap)&&(identical(other.lastLap, lastLap) || other.lastLap == lastLap)&&(identical(other.bestLap, bestLap) || other.bestLap == bestLap)&&(identical(other.delta, delta) || other.delta == delta)&&(identical(other.position, position) || other.position == position)&&(identical(other.completedLaps, completedLaps) || other.completedLaps == completedLaps)&&(identical(other.x, x) || other.x == x)&&(identical(other.z, z) || other.z == z)&&(identical(other.heading, heading) || other.heading == heading)&&(identical(other.shape, shape) || other.shape == shape)&&(identical(other.lapClock, lapClock) || other.lapClock == lapClock));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,speedKmh,rpm,gear,gas,brake,fuel,maxRpm,track,carModel,currentLap,lastLap,bestLap,delta,position,completedLaps);
+int get hashCode => Object.hashAll([runtimeType,speedKmh,rpm,gear,gas,brake,fuel,maxRpm,track,carModel,currentLap,lastLap,bestLap,delta,position,completedLaps,x,z,heading,shape,lapClock]);
 
 @override
 String toString() {
-  return 'LiveTelemetry(speedKmh: $speedKmh, rpm: $rpm, gear: $gear, gas: $gas, brake: $brake, fuel: $fuel, maxRpm: $maxRpm, track: $track, carModel: $carModel, currentLap: $currentLap, lastLap: $lastLap, bestLap: $bestLap, delta: $delta, position: $position, completedLaps: $completedLaps)';
+  return 'LiveTelemetry(speedKmh: $speedKmh, rpm: $rpm, gear: $gear, gas: $gas, brake: $brake, fuel: $fuel, maxRpm: $maxRpm, track: $track, carModel: $carModel, currentLap: $currentLap, lastLap: $lastLap, bestLap: $bestLap, delta: $delta, position: $position, completedLaps: $completedLaps, x: $x, z: $z, heading: $heading, shape: $shape, lapClock: $lapClock)';
 }
 
 
@@ -603,11 +606,11 @@ abstract mixin class $LiveTelemetryCopyWith<$Res>  {
   factory $LiveTelemetryCopyWith(LiveTelemetry value, $Res Function(LiveTelemetry) _then) = _$LiveTelemetryCopyWithImpl;
 @useResult
 $Res call({
- double speedKmh, int rpm, Gear gear, double gas, double brake, double fuel, int maxRpm, String track, String carModel, Duration currentLap, Duration? lastLap, Duration? bestLap, Duration delta, int position, int completedLaps
+ double speedKmh, int rpm, Gear gear, double gas, double brake, double fuel, int maxRpm, String track, String carModel, Duration currentLap, Duration? lastLap, Duration? bestLap, Duration delta, int position, int completedLaps, double? x, double? z, double? heading, CarShape shape, Duration lapClock
 });
 
 
-$GearCopyWith<$Res> get gear;
+$GearCopyWith<$Res> get gear;$CarShapeCopyWith<$Res> get shape;
 
 }
 /// @nodoc
@@ -620,7 +623,7 @@ class _$LiveTelemetryCopyWithImpl<$Res>
 
 /// Create a copy of LiveTelemetry
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? speedKmh = null,Object? rpm = null,Object? gear = null,Object? gas = null,Object? brake = null,Object? fuel = null,Object? maxRpm = null,Object? track = null,Object? carModel = null,Object? currentLap = null,Object? lastLap = freezed,Object? bestLap = freezed,Object? delta = null,Object? position = null,Object? completedLaps = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? speedKmh = null,Object? rpm = null,Object? gear = null,Object? gas = null,Object? brake = null,Object? fuel = null,Object? maxRpm = null,Object? track = null,Object? carModel = null,Object? currentLap = null,Object? lastLap = freezed,Object? bestLap = freezed,Object? delta = null,Object? position = null,Object? completedLaps = null,Object? x = freezed,Object? z = freezed,Object? heading = freezed,Object? shape = null,Object? lapClock = null,}) {
   return _then(_self.copyWith(
 speedKmh: null == speedKmh ? _self.speedKmh : speedKmh // ignore: cast_nullable_to_non_nullable
 as double,rpm: null == rpm ? _self.rpm : rpm // ignore: cast_nullable_to_non_nullable
@@ -637,7 +640,12 @@ as Duration?,bestLap: freezed == bestLap ? _self.bestLap : bestLap // ignore: ca
 as Duration?,delta: null == delta ? _self.delta : delta // ignore: cast_nullable_to_non_nullable
 as Duration,position: null == position ? _self.position : position // ignore: cast_nullable_to_non_nullable
 as int,completedLaps: null == completedLaps ? _self.completedLaps : completedLaps // ignore: cast_nullable_to_non_nullable
-as int,
+as int,x: freezed == x ? _self.x : x // ignore: cast_nullable_to_non_nullable
+as double?,z: freezed == z ? _self.z : z // ignore: cast_nullable_to_non_nullable
+as double?,heading: freezed == heading ? _self.heading : heading // ignore: cast_nullable_to_non_nullable
+as double?,shape: null == shape ? _self.shape : shape // ignore: cast_nullable_to_non_nullable
+as CarShape,lapClock: null == lapClock ? _self.lapClock : lapClock // ignore: cast_nullable_to_non_nullable
+as Duration,
   ));
 }
 /// Create a copy of LiveTelemetry
@@ -648,6 +656,15 @@ $GearCopyWith<$Res> get gear {
   
   return $GearCopyWith<$Res>(_self.gear, (value) {
     return _then(_self.copyWith(gear: value));
+  });
+}/// Create a copy of LiveTelemetry
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$CarShapeCopyWith<$Res> get shape {
+  
+  return $CarShapeCopyWith<$Res>(_self.shape, (value) {
+    return _then(_self.copyWith(shape: value));
   });
 }
 }
@@ -731,10 +748,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( double speedKmh,  int rpm,  Gear gear,  double gas,  double brake,  double fuel,  int maxRpm,  String track,  String carModel,  Duration currentLap,  Duration? lastLap,  Duration? bestLap,  Duration delta,  int position,  int completedLaps)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( double speedKmh,  int rpm,  Gear gear,  double gas,  double brake,  double fuel,  int maxRpm,  String track,  String carModel,  Duration currentLap,  Duration? lastLap,  Duration? bestLap,  Duration delta,  int position,  int completedLaps,  double? x,  double? z,  double? heading,  CarShape shape,  Duration lapClock)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _LiveTelemetry() when $default != null:
-return $default(_that.speedKmh,_that.rpm,_that.gear,_that.gas,_that.brake,_that.fuel,_that.maxRpm,_that.track,_that.carModel,_that.currentLap,_that.lastLap,_that.bestLap,_that.delta,_that.position,_that.completedLaps);case _:
+return $default(_that.speedKmh,_that.rpm,_that.gear,_that.gas,_that.brake,_that.fuel,_that.maxRpm,_that.track,_that.carModel,_that.currentLap,_that.lastLap,_that.bestLap,_that.delta,_that.position,_that.completedLaps,_that.x,_that.z,_that.heading,_that.shape,_that.lapClock);case _:
   return orElse();
 
 }
@@ -752,10 +769,10 @@ return $default(_that.speedKmh,_that.rpm,_that.gear,_that.gas,_that.brake,_that.
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( double speedKmh,  int rpm,  Gear gear,  double gas,  double brake,  double fuel,  int maxRpm,  String track,  String carModel,  Duration currentLap,  Duration? lastLap,  Duration? bestLap,  Duration delta,  int position,  int completedLaps)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( double speedKmh,  int rpm,  Gear gear,  double gas,  double brake,  double fuel,  int maxRpm,  String track,  String carModel,  Duration currentLap,  Duration? lastLap,  Duration? bestLap,  Duration delta,  int position,  int completedLaps,  double? x,  double? z,  double? heading,  CarShape shape,  Duration lapClock)  $default,) {final _that = this;
 switch (_that) {
 case _LiveTelemetry():
-return $default(_that.speedKmh,_that.rpm,_that.gear,_that.gas,_that.brake,_that.fuel,_that.maxRpm,_that.track,_that.carModel,_that.currentLap,_that.lastLap,_that.bestLap,_that.delta,_that.position,_that.completedLaps);case _:
+return $default(_that.speedKmh,_that.rpm,_that.gear,_that.gas,_that.brake,_that.fuel,_that.maxRpm,_that.track,_that.carModel,_that.currentLap,_that.lastLap,_that.bestLap,_that.delta,_that.position,_that.completedLaps,_that.x,_that.z,_that.heading,_that.shape,_that.lapClock);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -772,10 +789,10 @@ return $default(_that.speedKmh,_that.rpm,_that.gear,_that.gas,_that.brake,_that.
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( double speedKmh,  int rpm,  Gear gear,  double gas,  double brake,  double fuel,  int maxRpm,  String track,  String carModel,  Duration currentLap,  Duration? lastLap,  Duration? bestLap,  Duration delta,  int position,  int completedLaps)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( double speedKmh,  int rpm,  Gear gear,  double gas,  double brake,  double fuel,  int maxRpm,  String track,  String carModel,  Duration currentLap,  Duration? lastLap,  Duration? bestLap,  Duration delta,  int position,  int completedLaps,  double? x,  double? z,  double? heading,  CarShape shape,  Duration lapClock)?  $default,) {final _that = this;
 switch (_that) {
 case _LiveTelemetry() when $default != null:
-return $default(_that.speedKmh,_that.rpm,_that.gear,_that.gas,_that.brake,_that.fuel,_that.maxRpm,_that.track,_that.carModel,_that.currentLap,_that.lastLap,_that.bestLap,_that.delta,_that.position,_that.completedLaps);case _:
+return $default(_that.speedKmh,_that.rpm,_that.gear,_that.gas,_that.brake,_that.fuel,_that.maxRpm,_that.track,_that.carModel,_that.currentLap,_that.lastLap,_that.bestLap,_that.delta,_that.position,_that.completedLaps,_that.x,_that.z,_that.heading,_that.shape,_that.lapClock);case _:
   return null;
 
 }
@@ -787,7 +804,7 @@ return $default(_that.speedKmh,_that.rpm,_that.gear,_that.gas,_that.brake,_that.
 
 
 class _LiveTelemetry implements LiveTelemetry {
-  const _LiveTelemetry({this.speedKmh = 0, this.rpm = 0, this.gear = const Gear.neutral(), this.gas = 0, this.brake = 0, this.fuel = 0, this.maxRpm = 0, this.track = '', this.carModel = '', this.currentLap = Duration.zero, this.lastLap, this.bestLap, this.delta = Duration.zero, this.position = 0, this.completedLaps = 0});
+  const _LiveTelemetry({this.speedKmh = 0, this.rpm = 0, this.gear = const Gear.neutral(), this.gas = 0, this.brake = 0, this.fuel = 0, this.maxRpm = 0, this.track = '', this.carModel = '', this.currentLap = Duration.zero, this.lastLap, this.bestLap, this.delta = Duration.zero, this.position = 0, this.completedLaps = 0, this.x, this.z, this.heading, this.shape = const CarShape(), this.lapClock = Duration.zero});
   
 
 /// km/h
@@ -810,6 +827,14 @@ class _LiveTelemetry implements LiveTelemetry {
 @override@JsonKey() final  Duration delta;
 @override@JsonKey() final  int position;
 @override@JsonKey() final  int completedLaps;
+/// World position, m; null until the game reports it.
+@override final  double? x;
+@override final  double? z;
+/// Direction of the nose, rad, clockwise from east on a north-up map.
+@override final  double? heading;
+@override@JsonKey() final  CarShape shape;
+/// Lap time at this frame ([currentLap] comes less often).
+@override@JsonKey() final  Duration lapClock;
 
 /// Create a copy of LiveTelemetry
 /// with the given fields replaced by the non-null parameter values.
@@ -821,16 +846,16 @@ _$LiveTelemetryCopyWith<_LiveTelemetry> get copyWith => __$LiveTelemetryCopyWith
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _LiveTelemetry&&(identical(other.speedKmh, speedKmh) || other.speedKmh == speedKmh)&&(identical(other.rpm, rpm) || other.rpm == rpm)&&(identical(other.gear, gear) || other.gear == gear)&&(identical(other.gas, gas) || other.gas == gas)&&(identical(other.brake, brake) || other.brake == brake)&&(identical(other.fuel, fuel) || other.fuel == fuel)&&(identical(other.maxRpm, maxRpm) || other.maxRpm == maxRpm)&&(identical(other.track, track) || other.track == track)&&(identical(other.carModel, carModel) || other.carModel == carModel)&&(identical(other.currentLap, currentLap) || other.currentLap == currentLap)&&(identical(other.lastLap, lastLap) || other.lastLap == lastLap)&&(identical(other.bestLap, bestLap) || other.bestLap == bestLap)&&(identical(other.delta, delta) || other.delta == delta)&&(identical(other.position, position) || other.position == position)&&(identical(other.completedLaps, completedLaps) || other.completedLaps == completedLaps));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _LiveTelemetry&&(identical(other.speedKmh, speedKmh) || other.speedKmh == speedKmh)&&(identical(other.rpm, rpm) || other.rpm == rpm)&&(identical(other.gear, gear) || other.gear == gear)&&(identical(other.gas, gas) || other.gas == gas)&&(identical(other.brake, brake) || other.brake == brake)&&(identical(other.fuel, fuel) || other.fuel == fuel)&&(identical(other.maxRpm, maxRpm) || other.maxRpm == maxRpm)&&(identical(other.track, track) || other.track == track)&&(identical(other.carModel, carModel) || other.carModel == carModel)&&(identical(other.currentLap, currentLap) || other.currentLap == currentLap)&&(identical(other.lastLap, lastLap) || other.lastLap == lastLap)&&(identical(other.bestLap, bestLap) || other.bestLap == bestLap)&&(identical(other.delta, delta) || other.delta == delta)&&(identical(other.position, position) || other.position == position)&&(identical(other.completedLaps, completedLaps) || other.completedLaps == completedLaps)&&(identical(other.x, x) || other.x == x)&&(identical(other.z, z) || other.z == z)&&(identical(other.heading, heading) || other.heading == heading)&&(identical(other.shape, shape) || other.shape == shape)&&(identical(other.lapClock, lapClock) || other.lapClock == lapClock));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,speedKmh,rpm,gear,gas,brake,fuel,maxRpm,track,carModel,currentLap,lastLap,bestLap,delta,position,completedLaps);
+int get hashCode => Object.hashAll([runtimeType,speedKmh,rpm,gear,gas,brake,fuel,maxRpm,track,carModel,currentLap,lastLap,bestLap,delta,position,completedLaps,x,z,heading,shape,lapClock]);
 
 @override
 String toString() {
-  return 'LiveTelemetry(speedKmh: $speedKmh, rpm: $rpm, gear: $gear, gas: $gas, brake: $brake, fuel: $fuel, maxRpm: $maxRpm, track: $track, carModel: $carModel, currentLap: $currentLap, lastLap: $lastLap, bestLap: $bestLap, delta: $delta, position: $position, completedLaps: $completedLaps)';
+  return 'LiveTelemetry(speedKmh: $speedKmh, rpm: $rpm, gear: $gear, gas: $gas, brake: $brake, fuel: $fuel, maxRpm: $maxRpm, track: $track, carModel: $carModel, currentLap: $currentLap, lastLap: $lastLap, bestLap: $bestLap, delta: $delta, position: $position, completedLaps: $completedLaps, x: $x, z: $z, heading: $heading, shape: $shape, lapClock: $lapClock)';
 }
 
 
@@ -841,11 +866,11 @@ abstract mixin class _$LiveTelemetryCopyWith<$Res> implements $LiveTelemetryCopy
   factory _$LiveTelemetryCopyWith(_LiveTelemetry value, $Res Function(_LiveTelemetry) _then) = __$LiveTelemetryCopyWithImpl;
 @override @useResult
 $Res call({
- double speedKmh, int rpm, Gear gear, double gas, double brake, double fuel, int maxRpm, String track, String carModel, Duration currentLap, Duration? lastLap, Duration? bestLap, Duration delta, int position, int completedLaps
+ double speedKmh, int rpm, Gear gear, double gas, double brake, double fuel, int maxRpm, String track, String carModel, Duration currentLap, Duration? lastLap, Duration? bestLap, Duration delta, int position, int completedLaps, double? x, double? z, double? heading, CarShape shape, Duration lapClock
 });
 
 
-@override $GearCopyWith<$Res> get gear;
+@override $GearCopyWith<$Res> get gear;@override $CarShapeCopyWith<$Res> get shape;
 
 }
 /// @nodoc
@@ -858,7 +883,7 @@ class __$LiveTelemetryCopyWithImpl<$Res>
 
 /// Create a copy of LiveTelemetry
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? speedKmh = null,Object? rpm = null,Object? gear = null,Object? gas = null,Object? brake = null,Object? fuel = null,Object? maxRpm = null,Object? track = null,Object? carModel = null,Object? currentLap = null,Object? lastLap = freezed,Object? bestLap = freezed,Object? delta = null,Object? position = null,Object? completedLaps = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? speedKmh = null,Object? rpm = null,Object? gear = null,Object? gas = null,Object? brake = null,Object? fuel = null,Object? maxRpm = null,Object? track = null,Object? carModel = null,Object? currentLap = null,Object? lastLap = freezed,Object? bestLap = freezed,Object? delta = null,Object? position = null,Object? completedLaps = null,Object? x = freezed,Object? z = freezed,Object? heading = freezed,Object? shape = null,Object? lapClock = null,}) {
   return _then(_LiveTelemetry(
 speedKmh: null == speedKmh ? _self.speedKmh : speedKmh // ignore: cast_nullable_to_non_nullable
 as double,rpm: null == rpm ? _self.rpm : rpm // ignore: cast_nullable_to_non_nullable
@@ -875,7 +900,12 @@ as Duration?,bestLap: freezed == bestLap ? _self.bestLap : bestLap // ignore: ca
 as Duration?,delta: null == delta ? _self.delta : delta // ignore: cast_nullable_to_non_nullable
 as Duration,position: null == position ? _self.position : position // ignore: cast_nullable_to_non_nullable
 as int,completedLaps: null == completedLaps ? _self.completedLaps : completedLaps // ignore: cast_nullable_to_non_nullable
-as int,
+as int,x: freezed == x ? _self.x : x // ignore: cast_nullable_to_non_nullable
+as double?,z: freezed == z ? _self.z : z // ignore: cast_nullable_to_non_nullable
+as double?,heading: freezed == heading ? _self.heading : heading // ignore: cast_nullable_to_non_nullable
+as double?,shape: null == shape ? _self.shape : shape // ignore: cast_nullable_to_non_nullable
+as CarShape,lapClock: null == lapClock ? _self.lapClock : lapClock // ignore: cast_nullable_to_non_nullable
+as Duration,
   ));
 }
 
@@ -887,6 +917,15 @@ $GearCopyWith<$Res> get gear {
   
   return $GearCopyWith<$Res>(_self.gear, (value) {
     return _then(_self.copyWith(gear: value));
+  });
+}/// Create a copy of LiveTelemetry
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$CarShapeCopyWith<$Res> get shape {
+  
+  return $CarShapeCopyWith<$Res>(_self.shape, (value) {
+    return _then(_self.copyWith(shape: value));
   });
 }
 }

@@ -3,6 +3,8 @@
 library;
 
 export 'src/ai.dart';
+export 'src/car_trace.dart';
+export 'src/charts/close_up_map.dart';
 export 'src/charts/delta_chart.dart';
 export 'src/charts/line_chart.dart';
 export 'src/charts/track_map.dart';

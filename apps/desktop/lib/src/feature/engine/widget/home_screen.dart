@@ -7,6 +7,7 @@ import 'package:acc_desktop/src/feature/engine/controller/engine_controller.dart
 import 'package:acc_desktop/src/feature/engine/domain/engine.dart';
 import 'package:acc_desktop/src/feature/engine/widget/status_view.dart';
 import 'package:acc_desktop/src/feature/laps/controller/home_controller.dart';
+import 'package:acc_desktop/src/feature/laps/widget/car_view.dart';
 import 'package:acc_shared/acc_shared.dart';
 import 'package:flutter/material.dart';
 
@@ -43,7 +44,7 @@ class HomeScreen extends StatelessWidget {
         ],
       ),
       const SizedBox(height: 16),
-      _sel((s) => s.live, (_, live) => live == null ? const SizedBox.shrink() : _LiveCard(live: live)),
+      _sel((s) => s.live, (_, live) => live == null ? const SizedBox.shrink() : _LiveCard(live: live, home: home)),
       const SizedBox(height: 16),
       Selected<HomeState, HomeState>(
         controller: home,
@@ -183,9 +184,10 @@ class _PhoneCard extends StatelessWidget {
 }
 
 class _LiveCard extends StatelessWidget {
-  const _LiveCard({required this.live});
+  const _LiveCard({required this.live, required this.home});
 
   final LiveTelemetry live;
+  final HomeController home;
 
   @override
   Widget build(BuildContext context) => _Card(
@@ -206,6 +208,25 @@ class _LiveCard extends StatelessWidget {
           _Value('Дельта', live.bestLap == null ? '—' : formatDelta(live.delta)),
         ],
       ),
+      if ((live.x, live.z) case (final x?, final z?)) ...[
+        const SizedBox(height: 12),
+        SizedBox(
+          height: 420,
+          child: Selected<HomeState, LiveTrack?>(
+            controller: home,
+            selector: (s) => s.liveTrack,
+            builder: (_, track) => LiveCarView(
+              x: x,
+              z: z,
+              heading: live.heading,
+              shape: live.shape,
+              speed: live.speedKmh,
+              lapClock: live.lapClock,
+              track: track,
+            ),
+          ),
+        ),
+      ],
     ],
   );
 }

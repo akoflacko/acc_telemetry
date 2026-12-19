@@ -105,6 +105,16 @@ fn real_dump_values() {
     assert_eq!((s.track.as_str(), s.sector_count, s.max_rpm), ("monza", 3, 7300));
     let car = g.car_position.unwrap();
     assert!((car.x + 340.48).abs() < 0.01 && (car.z - 333.08).abs() < 0.01, "{car:?}");
+    // The four wheels around the car position, and the nose: 141° in the game (`heading`).
+    let pose = acc_core::recorder::CarPose::new(p.wheel_contact.as_ref(), &car).unwrap();
+    assert!((pose.front_axle_m + pose.rear_axle_m - 2.756).abs() < 0.01, "wheelbase {pose:?}");
+    assert!((pose.track_width_m - 1.75).abs() < 0.01 && pose.front_axle_m > 1.0, "{pose:?}");
+    let game = { raw_p.heading };
+    let nose = (-game.sin(), game.cos());
+    assert!(
+        (pose.heading.cos() - nose.0).abs() < 0.02 && (pose.heading.sin() - nose.1).abs() < 0.02,
+        "{pose:?}"
+    );
     assert_eq!(g.track_grip(), pb::TrackGrip::Fast);
     assert_eq!(g.rain_intensity(), pb::RainIntensity::None);
     assert!(g.in_pit_lane && !g.in_pit && g.is_valid_lap);

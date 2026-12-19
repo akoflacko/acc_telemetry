@@ -45,5 +45,10 @@ abstract final class EngineMapper {
     delta: Duration(milliseconds: l.deltaMs),
     position: l.position,
     completedLaps: l.completedLaps,
+    x: l.x,
+    z: l.z,
+    heading: l.heading,
+    shape: CarShape(frontAxle: l.shape.frontAxleM, rearAxle: l.shape.rearAxleM, trackWidth: l.shape.trackWidthM),
+    lapClock: Duration(microseconds: (l.lapClockMs * 1000).round()),
   );
 }

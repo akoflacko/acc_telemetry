@@ -18,5 +18,6 @@ pub mod session_log;
 pub mod shm;
 pub mod source;
 pub mod store;
+pub mod track_edges;
 
 pub use engine::{Engine, EngineConfig, EngineStatus};

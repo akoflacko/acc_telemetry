@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:acc_shared/src/car_trace.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'laps.freezed.dart';
@@ -195,6 +196,13 @@ abstract class LapAnalysis with _$LapAnalysis {
     required Channels referenceChannels,
     required Float32List mapX,
     required Float32List mapZ,
+
+    /// Both cars over the lap, for the close-up.
+    required CarTrace lapTrace,
+    required CarTrace referenceTrace,
+
+    /// From the ACC installation; null when not available.
+    TrackEdges? edges,
     required List<SegmentResult> segments,
     required List<TyreStats> tyres,
     required List<TyreStats> referenceTyres,

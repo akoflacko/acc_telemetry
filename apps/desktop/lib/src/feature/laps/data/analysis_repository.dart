@@ -9,6 +9,9 @@ abstract interface class AnalysisRepository {
   /// [referenceId] null = the configured reference.
   Future<LapAnalysis> analyze(int lapId, {int? referenceId});
   Future<Progress> progress(TrackCar pair);
+
+  /// Track edges and the best lap, to show around the live car.
+  Future<LiveTrack> liveTrack(TrackCar pair);
 }
 
 final class AnalysisRepositoryImpl implements AnalysisRepository {
@@ -27,4 +30,8 @@ final class AnalysisRepositoryImpl implements AnalysisRepository {
   @override
   Future<Progress> progress(TrackCar pair) async =>
       LapsMapper.progress(await _source.progress(pair.track, pair.carModel));
+
+  @override
+  Future<LiveTrack> liveTrack(TrackCar pair) async =>
+      LapsMapper.liveTrack(await _source.liveTrack(pair.track, pair.carModel));
 }

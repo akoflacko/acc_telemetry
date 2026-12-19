@@ -49,6 +49,15 @@ message LapSamples {
   repeated int32 sector = 22;
   // World height, m.
   repeated float y = 23;
+  // Direction of the nose in the X/Z plane, rad: atan2(dz, dx), so 0 = +X
+  // (east) and it grows clockwise on a map with north (-Z) up. Empty for laps
+  // recorded without it.
+  repeated float heading = 24;
+  // Distance from the car position to the front / rear axle along the car, m,
+  // and between the left and right tyres. Constant over a lap; 0 = unknown.
+  float front_axle_m = 25;
+  float rear_axle_m = 26;
+  float track_width_m = 27;
 }
 
 // Conditions during a lap.
