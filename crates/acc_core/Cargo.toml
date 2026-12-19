@@ -1,0 +1,38 @@
+[package]
+name = "acc_core"
+description = "ACC telemetry core: shared memory, WebSocket server, recording, analysis, AI"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+anyhow.workspace = true
+bytes.workspace = true
+futures-util.workspace = true
+if-addrs = "0.16"
+pbjson = "0.9"
+prost.workspace = true
+rusqlite = { version = "0.44", features = ["bundled"] }
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tokio-tungstenite.workspace = true
+tracing.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.101", features = ["Win32_Foundation", "Win32_System_Memory"] }
+
+[build-dependencies]
+pbjson-build = "0.9"
+prost = "0.14"
+prost-build = "0.14"
+protox = "0.10"
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints]
+workspace = true

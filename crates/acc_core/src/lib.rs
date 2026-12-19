@@ -1,0 +1,16 @@
+//! ACC telemetry core: ACC shared memory -> protobuf frames -> WebSocket,
+//! plus storage (and, in later stages, recording, analysis and AI).
+//!
+//! `unsafe` is denied for the whole crate except the [`shm`] module.
+
+pub mod convert;
+pub mod engine;
+pub mod net;
+pub mod pb;
+pub mod pump;
+pub mod server;
+pub mod shm;
+pub mod source;
+pub mod store;
+
+pub use engine::{Engine, EngineConfig, EngineStatus};

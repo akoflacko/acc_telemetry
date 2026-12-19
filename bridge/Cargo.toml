@@ -1,54 +1,23 @@
 [package]
 name = "acc-bridge"
-version = "0.1.0"
-edition = "2024"
-rust-version = "1.85"
-description = "Streams Assetto Corsa Competizione shared memory telemetry over WebSocket as protobuf frames"
-license = "MIT"
+description = "Streams Assetto Corsa Competizione telemetry to phones over WebSocket (CLI over acc_core)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
 publish = false
-
-[lib]
-name = "acc_bridge"
-path = "src/lib.rs"
 
 [[bin]]
 name = "acc-bridge"
 path = "src/main.rs"
 
 [dependencies]
-anyhow = "1.0.100"
-bytes = "1.10"
+acc_core = { path = "../crates/acc_core" }
+anyhow.workspace = true
 clap = { version = "4.5", features = ["derive"] }
-futures-util = { version = "0.3.31", default-features = false, features = ["sink", "std"] }
-if-addrs = "0.16"
-pbjson = "0.9"
-prost = "0.14"
-serde = "1.0"
-serde_json = "1.0"
-thiserror = "2.0"
-tokio = { version = "1.47", features = ["rt", "macros", "net", "time", "sync", "signal"] }
-tokio-tungstenite = "0.30"
-tracing = "0.1.41"
-tracing-subscriber = { version = "0.3.20", features = ["env-filter"] }
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
 
-[target.'cfg(windows)'.dependencies]
-windows = { version = "0.101", features = ["Win32_Foundation", "Win32_System_Memory"] }
-
-[build-dependencies]
-pbjson-build = "0.9"
-prost = "0.14"
-prost-build = "0.14"
-protox = "0.10"
-
-[lints.rust]
-unsafe_code = "deny"
-missing_debug_implementations = "warn"
-
-[lints.clippy]
-all = { level = "warn", priority = -1 }
-pedantic = { level = "warn", priority = -1 }
-module_name_repetitions = "allow"
-cast_possible_truncation = "allow"
-cast_precision_loss = "allow"
-cast_sign_loss = "allow"
-cast_possible_wrap = "allow"
+[lints]
+workspace = true
