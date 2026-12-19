@@ -52,8 +52,8 @@ void main() {
 
   test('no DI or service locator packages', () {
     final pubspec = File('pubspec.yaml').readAsStringSync();
-    for (final banned in ['get_it', 'injectable', 'provider:', 'riverpod', 'kiwi']) {
-      expect(pubspec.contains(banned), isFalse, reason: banned);
+    for (final banned in ['get_it', 'injectable', 'provider', 'riverpod', 'flutter_riverpod', 'kiwi']) {
+      expect(RegExp('^\\s+$banned:', multiLine: true).hasMatch(pubspec), isFalse, reason: banned);
     }
     expect(RegExp(r'^\s+ws: 2\.0\.0-dev\.2$', multiLine: true).hasMatch(pubspec), isTrue, reason: 'ws pinned exactly');
   });

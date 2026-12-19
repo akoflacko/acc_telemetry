@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes a synthetic ACC shared memory dump for bridge/tests/shm_dump.rs.
+"""Writes a synthetic ACC shared memory dump for crates/acc_core/tests/shm_dump.rs.
 
 Independent of the Rust structs on purpose: the field lists below are copied
 from the tables of the Kunos "ACC Shared Memory Documentation" v1.8.12 (names
@@ -106,7 +106,7 @@ def page(decls, values):
 
 
 def main():
-    out = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).parent.parent / "bridge/tests/data/synthetic"
+    out = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).parent.parent / "crates/acc_core/tests/data/synthetic"
     out.mkdir(parents=True, exist_ok=True)
     pages = {
         "physics.bin": page(PHYSICS, {

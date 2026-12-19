@@ -4,7 +4,7 @@
 //!   lays the pages out from the documented field list independently of the
 //!   Rust structs. Exact values are checked.
 //! * `tests/data/real/`: an optional dump recorded from the game with
-//!   `acc-bridge --dump bridge/tests/data/real` while driving. Only sanity
+//!   `acc-bridge --dump crates/acc_core/tests/data/real` while driving. Only sanity
 //!   checks, since the values are unknown.
 
 // Values in the dump are exactly representable in f32: exact comparison is intended.

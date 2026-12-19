@@ -1,0 +1,30 @@
+[package]
+name = "acc_desktop_api"
+description = "flutter_rust_bridge API of the ACC desktop app, over acc_core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib", "staticlib", "rlib"]
+
+[dependencies]
+acc_core = { path = "../../../crates/acc_core" }
+anyhow.workspace = true
+flutter_rust_bridge = "=2.13.0"
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+
+[lints.rust]
+unsafe_code = "deny"
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(frb_expand)'] }
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+cast_possible_truncation = "allow"
+module_name_repetitions = "allow"
+needless_pass_by_value = "allow"

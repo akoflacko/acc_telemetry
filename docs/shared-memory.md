@@ -4,7 +4,7 @@ Source: Kunos, *ACC Shared Memory Documentation* v1.8.12 (`ACCSharedMemoryDocume
 published in the official ACC forum). The C++ header that ships with it (`SharedFileOut.h`) declares
 the structs under `#pragma pack(4)`; `wchar_t` is 2 bytes (UTF-16) on Windows.
 
-The Rust definitions are in [`bridge/src/shm/layout.rs`](../bridge/src/shm/layout.rs). They declare
+The Rust definitions are in [`crates/acc_core/src/shm/layout.rs`](../crates/acc_core/src/shm/layout.rs). They declare
 **every** documented field in documented order, so that the sizes can be checked at compile time:
 
 | Page | Mapping name | Size (bytes) |
@@ -76,4 +76,4 @@ Enum values are shifted by the bridge so that 0 means `UNSPECIFIED` in the proto
    ACC forum host was not reachable). The field list was taken from a text extraction of v1.8.12 and
    cross-checked against four independent copies of the Kunos `SharedFileOut.h`. All agree on
    order, types and array lengths. A dump recorded from the game (`acc-bridge --dump`) is the final
-   check: `bridge/tests/shm_dump.rs` validates it automatically.
+   check: `crates/acc_core/tests/shm_dump.rs` validates it automatically.
