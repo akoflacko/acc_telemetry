@@ -57,6 +57,7 @@ jobs:
           unzip -q protoc.zip -d "$HOME/protoc"
           echo "$HOME/protoc/bin" >> "$GITHUB_PATH"
       - run: cargo run --locked -p acc_core --example gen_fixtures
+      - run: cargo run --locked -p acc_core --example record_mock_session
       - run: python3 tools/make_synthetic_dump.py
       - working-directory: packages/acc_shared
         run: |
@@ -87,6 +88,7 @@ jobs:
         run: |
           flutter pub get
           flutter analyze --fatal-infos
+          flutter test
       - working-directory: apps/mobile
         run: |
           flutter pub get
