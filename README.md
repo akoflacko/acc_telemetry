@@ -82,6 +82,7 @@ The track screen compares a lap against a reference:
   slide shows as the car standing askew, with its angle in degrees. Play the lap at ×0.1 to ×4, drag
   the slider, or hover over a chart. On the home screen the same view follows the live car against
   your best lap.
+  - The slide is the angle between the nose and the way the rear axle goes.
   - The nose and the wheels come from the tyre contact points of the shared memory. Laps recorded
     before this have no car angle: there the car points where it goes.
   - The edges come from **your own ACC installation** (`AC2/Content/Cache/<track>/fastlane.ai`, 25
@@ -299,10 +300,9 @@ cargo build -p acc_desktop_api && cd apps/desktop && flutter test
   other cars would refine them: rerun `detect_corners` on a longer recording.
 - **Checked on the real game** (Monza, BMW M4 GT3, 2026-12-20): recording at 100 Hz, lap times and
   flags, corners, the desktop screens with laps appearing at the line, `.acclap` export and import,
-  the phone dashboard (Galaxy S24, Wi-Fi) against the in-game HUD, fuel in litres. **Not checked
+  the phone dashboard (Galaxy S24, Wi-Fi) against the in-game HUD, fuel in litres,
+  the live close-up (the nose within 0.05° of the game on average). **Not checked
   yet:** the AI analysis with a real key.
-- **The car angle on a real lap** has been checked on a shared memory dump of a standing car only, not
-  yet on a lap driven with it.
 - **A lap that starts with a real pit stop** was not finished on track; only the in lap and the stop
   are confirmed on real data.
 - **Windows-only checks.** The Windows desktop build, Windows Credential Manager and the real ACC

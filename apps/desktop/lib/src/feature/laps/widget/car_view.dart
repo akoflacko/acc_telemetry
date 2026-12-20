@@ -23,7 +23,16 @@ String slideLabel(CarPose pose, double speed) {
 
 /// The map with captions and zoom buttons.
 class _Framed extends StatefulWidget {
-  const _Framed({required this.cars, required this.edges, required this.lines, required this.captions});
+  const _Framed({
+    required this.cars,
+    required this.edges,
+    required this.lines,
+    required this.captions,
+    this.loading = false,
+  });
+
+  /// The edges are not known yet.
+  final bool loading;
 
   final List<CloseUpCar> cars;
   final TrackEdges? edges;
@@ -75,12 +84,14 @@ class _FramedState extends State<_Framed> {
           ),
         ),
         if (widget.edges == null)
-          const Positioned(
+          Positioned(
             left: 12,
             bottom: 8,
             child: Text(
-              'Краёв трассы нет: папка ACC не найдена или это другая трасса',
-              style: TextStyle(color: Palette.textDim, fontSize: 12),
+              widget.loading
+                  ? 'Края трассы появятся, когда машина поедет'
+                  : 'Краёв трассы нет: папка ACC не найдена или это другая трасса',
+              style: const TextStyle(color: Palette.textDim, fontSize: 12),
             ),
           ),
       ],
@@ -267,6 +278,10 @@ class _LiveCarViewState extends State<LiveCarView> {
   final _z = <double>[];
   double? _travel;
 
+  /// Position and heading at the last trail point, for the slide.
+  (double, double, double)? _pose;
+  double _slide = 0;
+
   static const _trail = 1000;
 
   @override
@@ -291,9 +306,18 @@ class _LiveCarViewState extends State<LiveCarView> {
         _x.clear();
         _z.clear();
         _travel = null;
+        _pose = null;
+        _slide = 0;
       } else {
         _travel = math.atan2(dz, dx);
       }
+    }
+    if (widget.heading case final heading?) {
+      final now = (widget.x, widget.z, heading);
+      if (_pose case final before?) {
+        _slide = rearSlide(from: before, to: now, rearAxle: widget.shape.rearAxle);
+      }
+      _pose = now;
     }
     _x.add(widget.x);
     _z.add(widget.z);
@@ -313,6 +337,7 @@ class _LiveCarViewState extends State<LiveCarView> {
       z: widget.z,
       heading: heading,
       travel: travel,
+      slide: _slide,
       headingMeasured: widget.heading != null,
       shape: widget.shape,
     );
@@ -325,6 +350,7 @@ class _LiveCarViewState extends State<LiveCarView> {
         if (ghost != null) CloseUpCar(pose: ghost, color: referenceColor),
       ],
       edges: widget.track?.edges,
+      loading: widget.track == null,
       lines: [
         if (best != null) CloseUpLine(x: best.x, z: best.z, color: referenceColor),
         CloseUpLine(

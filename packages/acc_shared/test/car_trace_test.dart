@@ -28,6 +28,22 @@ void main() {
     expect((old.slide, old.headingMeasured), (0, false), reason: 'an old lap has no recorded nose');
   });
 
+  test('a tight corner without a slide shows none', () {
+    // The rear axle runs on a circle of 15 m, the car position is 1.35 m ahead of it.
+    const r = 15.0, rear = 1.35;
+    double turn(double p) => p * 4;
+    final t = CarTrace(
+      time: _f((p) => p * 10000),
+      x: _f((p) => r * math.cos(turn(p)) - rear * math.sin(turn(p))),
+      z: _f((p) => r * math.sin(turn(p)) + rear * math.cos(turn(p))),
+      heading: _f((p) => turn(p) + math.pi / 2),
+      headingMeasured: true,
+    );
+    final pose = t.poseAt(0.5)!;
+    expect(pose.slide, closeTo(0, 0.002));
+    expect(wrapAngle(pose.heading - pose.travel).abs(), greaterThan(0.08), reason: 'the middle of the car moves askew');
+  });
+
   test('time and position convert both ways', () {
     final t = _east();
     expect(t.posAt(t.timeAt(0.333)), closeTo(0.333, 1e-5));

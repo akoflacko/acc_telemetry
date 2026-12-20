@@ -279,7 +279,8 @@ mixin _$CarPose {
 
  double get x; double get z;/// Direction of the nose.
  double get heading;/// Direction of travel.
- double get travel;/// False: the nose was not recorded, [heading] equals [travel].
+ double get travel;/// Slide of the rear axle, rad, see [rearSlide].
+ double get slide;/// False: the nose was not recorded, [heading] equals [travel].
  bool get headingMeasured; CarShape get shape;
 /// Create a copy of CarPose
 /// with the given fields replaced by the non-null parameter values.
@@ -291,16 +292,16 @@ $CarPoseCopyWith<CarPose> get copyWith => _$CarPoseCopyWithImpl<CarPose>(this as
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is CarPose&&(identical(other.x, x) || other.x == x)&&(identical(other.z, z) || other.z == z)&&(identical(other.heading, heading) || other.heading == heading)&&(identical(other.travel, travel) || other.travel == travel)&&(identical(other.headingMeasured, headingMeasured) || other.headingMeasured == headingMeasured)&&(identical(other.shape, shape) || other.shape == shape));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CarPose&&(identical(other.x, x) || other.x == x)&&(identical(other.z, z) || other.z == z)&&(identical(other.heading, heading) || other.heading == heading)&&(identical(other.travel, travel) || other.travel == travel)&&(identical(other.slide, slide) || other.slide == slide)&&(identical(other.headingMeasured, headingMeasured) || other.headingMeasured == headingMeasured)&&(identical(other.shape, shape) || other.shape == shape));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,x,z,heading,travel,headingMeasured,shape);
+int get hashCode => Object.hash(runtimeType,x,z,heading,travel,slide,headingMeasured,shape);
 
 @override
 String toString() {
-  return 'CarPose(x: $x, z: $z, heading: $heading, travel: $travel, headingMeasured: $headingMeasured, shape: $shape)';
+  return 'CarPose(x: $x, z: $z, heading: $heading, travel: $travel, slide: $slide, headingMeasured: $headingMeasured, shape: $shape)';
 }
 
 
@@ -311,7 +312,7 @@ abstract mixin class $CarPoseCopyWith<$Res>  {
   factory $CarPoseCopyWith(CarPose value, $Res Function(CarPose) _then) = _$CarPoseCopyWithImpl;
 @useResult
 $Res call({
- double x, double z, double heading, double travel, bool headingMeasured, CarShape shape
+ double x, double z, double heading, double travel, double slide, bool headingMeasured, CarShape shape
 });
 
 
@@ -328,12 +329,13 @@ class _$CarPoseCopyWithImpl<$Res>
 
 /// Create a copy of CarPose
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? x = null,Object? z = null,Object? heading = null,Object? travel = null,Object? headingMeasured = null,Object? shape = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? x = null,Object? z = null,Object? heading = null,Object? travel = null,Object? slide = null,Object? headingMeasured = null,Object? shape = null,}) {
   return _then(_self.copyWith(
 x: null == x ? _self.x : x // ignore: cast_nullable_to_non_nullable
 as double,z: null == z ? _self.z : z // ignore: cast_nullable_to_non_nullable
 as double,heading: null == heading ? _self.heading : heading // ignore: cast_nullable_to_non_nullable
 as double,travel: null == travel ? _self.travel : travel // ignore: cast_nullable_to_non_nullable
+as double,slide: null == slide ? _self.slide : slide // ignore: cast_nullable_to_non_nullable
 as double,headingMeasured: null == headingMeasured ? _self.headingMeasured : headingMeasured // ignore: cast_nullable_to_non_nullable
 as bool,shape: null == shape ? _self.shape : shape // ignore: cast_nullable_to_non_nullable
 as CarShape,
@@ -430,10 +432,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( double x,  double z,  double heading,  double travel,  bool headingMeasured,  CarShape shape)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( double x,  double z,  double heading,  double travel,  double slide,  bool headingMeasured,  CarShape shape)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _CarPose() when $default != null:
-return $default(_that.x,_that.z,_that.heading,_that.travel,_that.headingMeasured,_that.shape);case _:
+return $default(_that.x,_that.z,_that.heading,_that.travel,_that.slide,_that.headingMeasured,_that.shape);case _:
   return orElse();
 
 }
@@ -451,10 +453,10 @@ return $default(_that.x,_that.z,_that.heading,_that.travel,_that.headingMeasured
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( double x,  double z,  double heading,  double travel,  bool headingMeasured,  CarShape shape)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( double x,  double z,  double heading,  double travel,  double slide,  bool headingMeasured,  CarShape shape)  $default,) {final _that = this;
 switch (_that) {
 case _CarPose():
-return $default(_that.x,_that.z,_that.heading,_that.travel,_that.headingMeasured,_that.shape);case _:
+return $default(_that.x,_that.z,_that.heading,_that.travel,_that.slide,_that.headingMeasured,_that.shape);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -471,10 +473,10 @@ return $default(_that.x,_that.z,_that.heading,_that.travel,_that.headingMeasured
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( double x,  double z,  double heading,  double travel,  bool headingMeasured,  CarShape shape)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( double x,  double z,  double heading,  double travel,  double slide,  bool headingMeasured,  CarShape shape)?  $default,) {final _that = this;
 switch (_that) {
 case _CarPose() when $default != null:
-return $default(_that.x,_that.z,_that.heading,_that.travel,_that.headingMeasured,_that.shape);case _:
+return $default(_that.x,_that.z,_that.heading,_that.travel,_that.slide,_that.headingMeasured,_that.shape);case _:
   return null;
 
 }
@@ -485,8 +487,8 @@ return $default(_that.x,_that.z,_that.heading,_that.travel,_that.headingMeasured
 /// @nodoc
 
 
-class _CarPose extends CarPose {
-  const _CarPose({required this.x, required this.z, required this.heading, required this.travel, this.headingMeasured = true, this.shape = const CarShape()}): super._();
+class _CarPose implements CarPose {
+  const _CarPose({required this.x, required this.z, required this.heading, required this.travel, this.slide = 0, this.headingMeasured = true, this.shape = const CarShape()});
   
 
 @override final  double x;
@@ -495,6 +497,8 @@ class _CarPose extends CarPose {
 @override final  double heading;
 /// Direction of travel.
 @override final  double travel;
+/// Slide of the rear axle, rad, see [rearSlide].
+@override@JsonKey() final  double slide;
 /// False: the nose was not recorded, [heading] equals [travel].
 @override@JsonKey() final  bool headingMeasured;
 @override@JsonKey() final  CarShape shape;
@@ -509,16 +513,16 @@ _$CarPoseCopyWith<_CarPose> get copyWith => __$CarPoseCopyWithImpl<_CarPose>(thi
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _CarPose&&(identical(other.x, x) || other.x == x)&&(identical(other.z, z) || other.z == z)&&(identical(other.heading, heading) || other.heading == heading)&&(identical(other.travel, travel) || other.travel == travel)&&(identical(other.headingMeasured, headingMeasured) || other.headingMeasured == headingMeasured)&&(identical(other.shape, shape) || other.shape == shape));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _CarPose&&(identical(other.x, x) || other.x == x)&&(identical(other.z, z) || other.z == z)&&(identical(other.heading, heading) || other.heading == heading)&&(identical(other.travel, travel) || other.travel == travel)&&(identical(other.slide, slide) || other.slide == slide)&&(identical(other.headingMeasured, headingMeasured) || other.headingMeasured == headingMeasured)&&(identical(other.shape, shape) || other.shape == shape));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,x,z,heading,travel,headingMeasured,shape);
+int get hashCode => Object.hash(runtimeType,x,z,heading,travel,slide,headingMeasured,shape);
 
 @override
 String toString() {
-  return 'CarPose(x: $x, z: $z, heading: $heading, travel: $travel, headingMeasured: $headingMeasured, shape: $shape)';
+  return 'CarPose(x: $x, z: $z, heading: $heading, travel: $travel, slide: $slide, headingMeasured: $headingMeasured, shape: $shape)';
 }
 
 
@@ -529,7 +533,7 @@ abstract mixin class _$CarPoseCopyWith<$Res> implements $CarPoseCopyWith<$Res> {
   factory _$CarPoseCopyWith(_CarPose value, $Res Function(_CarPose) _then) = __$CarPoseCopyWithImpl;
 @override @useResult
 $Res call({
- double x, double z, double heading, double travel, bool headingMeasured, CarShape shape
+ double x, double z, double heading, double travel, double slide, bool headingMeasured, CarShape shape
 });
 
 
@@ -546,12 +550,13 @@ class __$CarPoseCopyWithImpl<$Res>
 
 /// Create a copy of CarPose
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? x = null,Object? z = null,Object? heading = null,Object? travel = null,Object? headingMeasured = null,Object? shape = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? x = null,Object? z = null,Object? heading = null,Object? travel = null,Object? slide = null,Object? headingMeasured = null,Object? shape = null,}) {
   return _then(_CarPose(
 x: null == x ? _self.x : x // ignore: cast_nullable_to_non_nullable
 as double,z: null == z ? _self.z : z // ignore: cast_nullable_to_non_nullable
 as double,heading: null == heading ? _self.heading : heading // ignore: cast_nullable_to_non_nullable
 as double,travel: null == travel ? _self.travel : travel // ignore: cast_nullable_to_non_nullable
+as double,slide: null == slide ? _self.slide : slide // ignore: cast_nullable_to_non_nullable
 as double,headingMeasured: null == headingMeasured ? _self.headingMeasured : headingMeasured // ignore: cast_nullable_to_non_nullable
 as bool,shape: null == shape ? _self.shape : shape // ignore: cast_nullable_to_non_nullable
 as CarShape,

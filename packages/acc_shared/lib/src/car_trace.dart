@@ -30,16 +30,30 @@ abstract class CarPose with _$CarPose {
     /// Direction of travel.
     required double travel,
 
+    /// Slide of the rear axle, rad, see [rearSlide].
+    @Default(0) double slide,
+
     /// False: the nose was not recorded, [heading] equals [travel].
     @Default(true) bool headingMeasured,
     @Default(CarShape()) CarShape shape,
   }) = _CarPose;
+}
 
-  const CarPose._();
-
-  /// Angle between the nose and the direction of travel, rad, −π..π. Positive:
-  /// the nose points to the right of the travel, the tail hangs out to the left.
-  double get slide => wrapAngle(heading - travel);
+/// How far the rear axle slides sideways between two moments: the angle between
+/// the nose and the way the rear axle went, rad. Positive: the tail hangs out to
+/// the left. The rear axle, not the middle of the car: in a tight corner the
+/// middle moves askew even without any slide.
+double rearSlide({
+  required (double x, double z, double heading) from,
+  required (double x, double z, double heading) to,
+  required double rearAxle,
+}) {
+  final (x0, z0, h0) = from;
+  final (x1, z1, h1) = to;
+  final dx = (x1 - rearAxle * math.cos(h1)) - (x0 - rearAxle * math.cos(h0));
+  final dz = (z1 - rearAxle * math.sin(h1)) - (z0 - rearAxle * math.sin(h0));
+  final heading = h0 + wrapAngle(h1 - h0) / 2;
+  return wrapAngle(heading - math.atan2(dz, dx));
 }
 
 /// [a] within −π..π.
@@ -95,6 +109,9 @@ abstract class CarTrace with _$CarTrace {
       z: _lerp(z, i),
       heading: headingMeasured ? _lerp(heading, i) : travel,
       travel: travel,
+      slide: headingMeasured
+          ? rearSlide(from: (x[a], z[a], heading[a]), to: (x[b], z[b], heading[b]), rearAxle: shape.rearAxle)
+          : 0,
       headingMeasured: headingMeasured,
       shape: shape,
     );
