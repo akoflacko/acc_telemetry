@@ -119,7 +119,10 @@ struct LapBuffer {
     pose_missing: bool,
 }
 
-/// Direction and axle geometry of the car from its wheel contacts.
+/// Direction and axle geometry of the car from its wheel contacts alone: the
+/// car position comes from another memory page, up to a frame older, which is
+/// more than a metre at speed. It is taken to be midway between the axles
+/// (within 0.1 m on a standing car).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct CarPose {
     /// Direction of the nose, rad: `atan2(dz, dx)`.
@@ -134,7 +137,7 @@ pub struct CarPose {
 impl CarPose {
     /// `None` without contacts, or when they do not look like a car.
     #[must_use]
-    pub fn new(contacts: Option<&pb::WheelContacts>, position: &pb::Vector3) -> Option<Self> {
+    pub fn new(contacts: Option<&pb::WheelContacts>) -> Option<Self> {
         let c = contacts?;
         let (fl, fr, rl, rr) = (c.front_left?, c.front_right?, c.rear_left?, c.rear_right?);
         let mid = |a: pb::Vector3, b: pb::Vector3| (f32::midpoint(a.x, b.x), f32::midpoint(a.z, b.z));
@@ -144,12 +147,10 @@ impl CarPose {
         if !(1.5..=4.5).contains(&wheelbase) {
             return None;
         }
-        let (ux, uz) = (dx / wheelbase, dz / wheelbase);
-        let along = |p: (f32, f32)| (p.0 - position.x) * ux + (p.1 - position.z) * uz;
         Some(Self {
             heading: dz.atan2(dx),
-            front_axle_m: along(front),
-            rear_axle_m: -along(rear),
+            front_axle_m: wheelbase / 2.0,
+            rear_axle_m: wheelbase / 2.0,
             track_width_m: (fr.x - fl.x).hypot(fr.z - fl.z),
         })
     }
@@ -415,7 +416,7 @@ fn append(b: &mut LapBuffer, p: &pb::Physics, g: &pb::Graphics) {
     s.tyre_temp_rl.push(temp.rear_left);
     s.tyre_temp_rr.push(temp.rear_right);
     s.sector.push(g.current_sector);
-    let pose = CarPose::new(p.wheel_contact.as_ref(), &position);
+    let pose = CarPose::new(p.wheel_contact.as_ref());
     b.pose_missing |= pose.is_none();
     s.heading.push(pose.map_or(0.0, |c| c.heading));
     if let Some(c) = pose {
@@ -529,6 +530,28 @@ mod tests {
         fn summary(&self) -> Vec<(i32, Option<i32>, LapFlags)> {
             self.laps.iter().map(|l| (l.lap_number, l.lap_time_ms, l.flags)).collect()
         }
+    }
+
+    /// At 250 km/h the position of the graphics page is a metre behind the wheels.
+    #[test]
+    fn axles_do_not_depend_on_the_late_position() {
+        let at = |x: f32, z: f32| Some(pb::Vector3 { x, y: 0.0, z });
+        let contacts = pb::WheelContacts {
+            front_left: at(1001.46, -0.9),
+            front_right: at(1001.46, 0.9),
+            rear_left: at(998.54, -0.9),
+            rear_right: at(998.54, 0.9),
+        };
+        let physics = pb::Physics { wheel_contact: Some(contacts), ..Default::default() };
+        let graphics = pb::Graphics {
+            car_position: Some(pb::Vector3 { x: 998.8, y: 0.0, z: 0.0 }),
+            ..Default::default()
+        };
+        let mut buffer = LapBuffer::default();
+        append(&mut buffer, &physics, &graphics);
+        let s = &buffer.samples;
+        assert!((s.front_axle_m - 1.46).abs() < 1e-3 && (s.rear_axle_m - 1.46).abs() < 1e-3, "{s:?}");
+        assert!((s.track_width_m - 1.8).abs() < 1e-3 && s.heading[0].abs() < 1e-4);
     }
 
     const CLEAN: LapFlags =

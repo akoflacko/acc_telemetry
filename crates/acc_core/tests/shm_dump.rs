@@ -106,7 +106,7 @@ fn real_dump_values() {
     let car = g.car_position.unwrap();
     assert!((car.x + 340.48).abs() < 0.01 && (car.z - 333.08).abs() < 0.01, "{car:?}");
     // The four wheels around the car position, and the nose: 141° in the game (`heading`).
-    let pose = acc_core::recorder::CarPose::new(p.wheel_contact.as_ref(), &car).unwrap();
+    let pose = acc_core::recorder::CarPose::new(p.wheel_contact.as_ref()).unwrap();
     assert!((pose.front_axle_m + pose.rear_axle_m - 2.756).abs() < 0.01, "wheelbase {pose:?}");
     assert!((pose.track_width_m - 1.75).abs() < 0.01 && pose.front_axle_m > 1.0, "{pose:?}");
     let game = { raw_p.heading };

@@ -76,11 +76,9 @@ pub(crate) fn trace(r: &Resampled) -> TraceDto {
         heading: r.heading.clone(),
         heading_measured: r.heading_measured,
         shape: if r.heading_measured && r.track_width_m > 0.0 {
-            CarShapeDto {
-                front_axle_m: r.front_axle_m,
-                rear_axle_m: r.rear_axle_m,
-                track_width_m: r.track_width_m,
-            }
+            // Only the wheelbase counts: the first recorded laps split it wrongly.
+            let half = f32::midpoint(r.front_axle_m, r.rear_axle_m);
+            CarShapeDto { front_axle_m: half, rear_axle_m: half, track_width_m: r.track_width_m }
         } else {
             DEFAULT_SHAPE
         },
@@ -185,7 +183,7 @@ pub(crate) fn live_pose(p: &pb::Physics, g: &pb::Graphics) -> Option<(f32, f32, 
             y: 0.0,
             z: all.iter().map(|w| w.z).sum::<f32>() / 4.0,
         };
-        let pose = acc_core::recorder::CarPose::new(Some(c), &centre)?;
+        let pose = acc_core::recorder::CarPose::new(Some(c))?;
         let shape = CarShapeDto {
             front_axle_m: pose.front_axle_m,
             rear_axle_m: pose.rear_axle_m,
